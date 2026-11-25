@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Área de serviço: parede de 3,74 m</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --scene:#dde2e0; --panel:#f7f8f6; --ink:#1c2426; --muted:#566365; --line:#d0d7d5;
+  --accent:#245f57; --accent-ink:#ffffff; --btn:#eceff0;
+  box-sizing:border-box;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --scene:#1a1f20; --panel:#20272a; --ink:#e6ecea; --muted:#9fb0af; --line:#35403f;
+    --accent:#79c2b4; --accent-ink:#0f1e1c; --btn:#2a3336;
+  }
+}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0}
+body{background:var(--scene);color:var(--ink);font:15px/1.45 "Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%}
+#status{position:fixed;inset:0;display:grid;place-items:center;color:var(--muted);font-size:15px;pointer-events:none;padding:24px;text-align:center}
+.panel{
+  position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:12px;width:320px;
+  max-width:calc(100vw - 24px);max-height:calc(100% - 24px);overflow:auto;
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:14px 16px 16px;box-shadow:0 12px 32px rgba(15,25,25,.14)
+}
+.ph{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+h1{font-size:17px;line-height:1.3;font-weight:600;margin:0}
+.sub{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.ph button{flex:none;font:inherit;font-size:13px;padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+fieldset{border:0;padding:0;margin:14px 0 0;min-width:0}
+legend{font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:6px;padding:0}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:inherit;font-size:13.5px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:var(--btn);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.check{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;cursor:pointer}
+.check input{width:16px;height:16px;accent-color:var(--accent)}
+details{margin-top:14px}
+summary{cursor:pointer;font-size:14px;font-weight:600}
+.sheet{
+  margin-top:8px;border-radius:6px;color:#22303c;
+  font-family:"Kalam","Comic Sans MS",cursive;font-size:16.5px;line-height:26px;
+  padding:6px 12px 8px 30px;
+  background:
+    linear-gradient(90deg,transparent 20px,#e3a0a0 20px,#e3a0a0 21px,transparent 21px),
+    repeating-linear-gradient(#fbf9f1 0 25px,#c7d6e6 25px 26px);
+  background-color:#fbf9f1;
+}
+.sheet .est{color:#8a5a1c}
+.note{margin:12px 0 0;font-size:13px;color:var(--muted);border-left:3px solid var(--accent);padding-left:10px}
+.hint{margin:12px 0 0;font-size:12.5px;color:var(--muted)}
+[hidden]{display:none !important}
+@media (max-width:640px){
+  .panel{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);left:10px;right:10px;width:auto;max-height:55%}
+}
+</style>
+</head>
+<body>
+<div id="stage" aria-label="Vista 3D da área de serviço. Arraste para girar, role ou faça pinça para dar zoom."></div>
+<div id="status">Montando a área de serviço…</div>
+
+<aside class="panel">
+  <div class="ph">
+    <div>
+      <h1>Área de serviço: parede de 3,74 m</h1>
+      <p class="sub">Como está hoje: parede principal entre o tanque e a bancada da cozinha, porta de alumínio de 96 cm</p>
+    </div>
+    <button id="collapse" aria-expanded="true" aria-controls="pbody">Ocultar</button>
+  </div>
+  <div id="pbody">
+    <fieldset>
+      <legend>Vista</legend>
+      <div class="seg" data-group="view">
+        <button data-v="front" aria-pressed="true">Parede de frente</button>
+        <button data-v="photo" aria-pressed="false">Da cozinha (como a foto)</button>
+        <button data-v="corridor" aria-pressed="false">Passagem até a porta</button>
+        <button data-v="door" aria-pressed="false">Porta de 96 cm</button>
+        <button data-v="entry" aria-pressed="false">Porta de vidro</button>
+        <button data-v="plan" aria-pressed="false">Vista de cima</button>
+      </div>
+    </fieldset>
+    <label class="check"><input type="checkbox" id="opp" checked> Mostrar tanque e bancada da cozinha</label>
+    <label class="check"><input type="checkbox" id="dims" checked> Mostrar medidas</label>
+    <details open>
+      <summary>Medidas</summary>
+      <div class="sheet">
+        <div>Parede principal: 3,74 m de largura</div>
+        <div>Pé-direito: 2,73 m</div>
+        <div>Fim do tanque até a parede principal: 1,02 m</div>
+        <div>Porta de alumínio: 96 cm de largura</div>
+        <div class="est">Porta de vidro: 80 cm (largura livre, qualquer valor)</div>
+        <div class="est">Altura das portas: 2,05 m (não importa)</div>
+        <div class="est">Reboco exposto: ~128 × 81 cm, de 1,23 m a 2,04 m do piso</div>
+        <div class="est">Azulejo até ~1,73 m, peças de ~43 cm</div>
+        <div class="est">Bancada da cozinha a ~1,60 m da parede da porta de vidro; passagem entre tanque e bancada ~1,0 m</div>
+      </div>
+    </details>
+    <p class="note">Em azul: medidas que você passou. Em marrom: estimadas pelas fotos, confira com a trena.</p>
+    <p class="hint">Arraste para girar. Botão direito ou dois dedos movem a vista. Role ou faça pinça para dar zoom.</p>
+  </div>
+</aside>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+"use strict";
+const statusEl = document.getElementById('status');
+if(!window.THREE){ statusEl.textContent = "A visualização 3D não carregou. Verifique sua conexão e recarregue a página."; return; }
+
+/* ---------- panel ---------- */
+const panelBody = document.getElementById('pbody');
+const collapseBtn = document.getElementById('collapse');
+function setCollapsed(c){ panelBody.hidden=c; collapseBtn.textContent=c?'Opções':'Ocultar'; collapseBtn.setAttribute('aria-expanded', String(!c)); }
+collapseBtn.addEventListener('click', ()=> setCollapsed(!panelBody.hidden));
+if (window.matchMedia('(max-width:640px)').matches) setCollapsed(true);
+
+/* ---------- dimensions (metres) ----------
+   x: along the main wall, 0 = corner with the glass-door wall
+   y: up from the floor
+   z: out from the main wall into the room                       */
+const WALL_W = 3.74;            // measured
+const H      = 2.73;            // measured
+const CORR   = 1.02;            // measured: main wall → end of the tanque cabinet (and of the kitchen counter)
+const DOOR_W = 0.96;            // measured: aluminium louvered door
+const DOOR_H = 2.05;            // estimate, "doesn't matter"
+const DOOR_X1 = WALL_W - 0.04, DOOR_X0 = DOOR_X1 - DOOR_W;
+const GLASS_W = 0.80, GLASS_Z0 = 0.12, GLASS_Z1 = GLASS_Z0 + GLASS_W;   // "any width"; on the left side wall
+const PATCH = {x0:0.75, x1:2.03, y0:1.23, y1:2.04};                    // estimate from photo
+const TILE = 0.43, TILE_TOP = 4*TILE;                                   // estimate from photo
+const ROOM_D = 3.4;             // how far the room is drawn toward the viewer (estimate)
+const TANQ_D = 0.58, TANQ_L = 1.20, TANQ_H = 0.86;                      // tanque along the left wall (estimate)
+const KIT_X0 = 1.60, KIT_X1 = 2.20, KIT_H = 0.88;                       // kitchen counter front / wall behind it (estimate)
+const T = 0.12;                 // wall thickness for drawing
+
+/* ---------- renderer ---------- */
+const stage = document.getElementById('stage');
+let renderer;
+try{ renderer = new THREE.WebGLRenderer({antialias:true}); }
+catch(e){ statusEl.textContent = "Este navegador não consegue mostrar gráficos 3D (WebGL desativado)."; return; }
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+renderer.setSize(stage.clientWidth, stage.clientHeight);
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, stage.clientWidth/stage.clientHeight, 0.02, 60);
+function syncBg(){ scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--scene').trim()||'#dde2e0'); }
+syncBg();
+try{ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncBg); }catch(e){}
+
+/* ---------- helpers ---------- */
+const maxAniso = renderer.capabilities.getMaxAnisotropy();
+function canvasTex(w,h,draw,rx,ry){
+  const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h);
+  const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  t.repeat.set(rx||1, ry||1); t.anisotropy=maxAniso; return t;
+}
+function scaledBox(w,h,d){
+  const g=new THREE.BoxGeometry(w,h,d); const uv=g.attributes.uv;
+  const dd=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];
+  for(let f=0;f<6;f++) for(let v=0;v<4;v++){ const i=f*4+v; uv.setXY(i, uv.getX(i)*dd[f][0], uv.getY(i)*dd[f][1]); }
+  return g;
+}
+// box by min/max corners
+function blk(x0,x1,y0,y1,z0,z1,mat,parent){
+  const m=new THREE.Mesh(scaledBox(x1-x0,y1-y0,z1-z0), mat);
+  m.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);
+  m.castShadow=true; m.receiveShadow=true; (parent||scene).add(m); return m;
+}
+// tiled face: a plane whose UVs are in metres, offset so joints line up with world coords
+function face(w,h,mat,pos,rot,uOff,vOff,parent){
+  const g=new THREE.PlaneGeometry(w,h); const uv=g.attributes.uv;
+  for(let i=0;i<uv.count;i++) uv.setXY(i, uv.getX(i)*w+(uOff||0), uv.getY(i)*h+(vOff||0));
+  const m=new THREE.Mesh(g,mat); m.position.set(pos[0],pos[1],pos[2]); if(rot) m.rotation.set(rot[0],rot[1],rot[2]);
+  m.receiveShadow=true; (parent||scene).add(m); return m;
+}
+
+/* ---------- materials ---------- */
+const tileTex = canvasTex(512,512,function(g,w,h){
+  g.fillStyle='#d9d6d0'; g.fillRect(0,0,w,h);
+  for(let i=0;i<260;i++){ g.strokeStyle='rgba(150,145,138,'+(0.05+Math.random()*0.07)+')'; g.lineWidth=1+Math.random()*1.5; const y=Math.random()*h; g.beginPath(); g.moveTo(0,y); g.lineTo(w,y+(Math.random()-.5)*6); g.stroke(); }
+  g.strokeStyle='#b9b4ac'; g.lineWidth=3; g.strokeRect(1.5,1.5,w-3,h-3);
+}, 1/TILE, 1/TILE);
+const floorTex = canvasTex(512,512,function(g,w,h){
+  g.fillStyle='#e4e2de'; g.fillRect(0,0,w,h);
+  for(let i=0;i<200;i++){ g.strokeStyle='rgba(160,155,150,'+(0.04+Math.random()*0.06)+')'; g.lineWidth=1+Math.random(); const y=Math.random()*h; g.beginPath(); g.moveTo(0,y); g.lineTo(w,y+(Math.random()-.5)*4); g.stroke(); }
+  g.strokeStyle='#a7a29b'; g.lineWidth=3; g.strokeRect(1.5,1.5,w-3,h-3);
+}, 1/TILE, 1/TILE);
+const louverTex = canvasTex(256,64,function(g,w,h){
+  const gr=g.createLinearGradient(0,0,w,0);
+  gr.addColorStop(0,'#f4f5f5'); gr.addColorStop(.45,'#ffffff'); gr.addColorStop(.75,'#dfe2e3'); gr.addColorStop(1,'#c9cdce');
+  g.fillStyle=gr; g.fillRect(0,0,w,h);
+}, 1/0.12, 1);
+
+const mat = {
+  tile:   new THREE.MeshStandardMaterial({map:tileTex, roughness:.35}),
+  paint:  new THREE.MeshStandardMaterial({color:'#efefec', roughness:.9}),
+  patch:  new THREE.MeshStandardMaterial({color:'#3b3c38', roughness:1}),
+  floor:  new THREE.MeshStandardMaterial({map:floorTex, roughness:.3}),
+  alu:    new THREE.MeshStandardMaterial({map:louverTex, roughness:.4, metalness:.15}),
+  aluF:   new THREE.MeshStandardMaterial({color:'#e9ecec', roughness:.4, metalness:.2}),
+  jamb:   new THREE.MeshStandardMaterial({color:'#f2f2ef', roughness:.6}),
+  glass:  new THREE.MeshStandardMaterial({color:'#dfe9e6', roughness:.15, transparent:true, opacity:.35}),
+  frost:  new THREE.MeshStandardMaterial({color:'#f3f6f5', roughness:.8, transparent:true, opacity:.7}),
+  steel:  new THREE.MeshStandardMaterial({color:'#b9bdbf', roughness:.25, metalness:.9}),
+  black:  new THREE.MeshStandardMaterial({color:'#1b1d1e', roughness:.35}),
+  cab:    new THREE.MeshStandardMaterial({color:'#e7e5e0', roughness:.5}),
+  wood:   new THREE.MeshStandardMaterial({color:'#7b4a2c', roughness:.6}),
+  drain:  new THREE.MeshStandardMaterial({color:'#d3d0ca', roughness:.5})
+};
+
+/* ---------- lights ---------- */
+scene.add(new THREE.HemisphereLight(0xffffff, 0xcfcac2, 0.55));
+const sun = new THREE.PointLight(0xfff4e6, 0.85, 9, 2);
+sun.position.set(WALL_W/2-0.4, H-0.1, CORR+0.6); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); sun.shadow.bias=-0.002;
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffffff, 0.35); fill.position.set(1.5,3,4); scene.add(fill);
+
+/* ---------- floor ---------- */
+face(WALL_W, ROOM_D, mat.floor, [WALL_W/2, 0, ROOM_D/2], [-Math.PI/2,0,0], 0, 0);
+// drain cover in front of the louvered door
+blk(DOOR_X0+0.20, DOOR_X0+0.62, 0, 0.004, 0.25, 0.67, mat.drain);
+blk(DOOR_X0+0.38, DOOR_X0+0.44, 0.004, 0.012, 0.44, 0.48, mat.steel);
+
+/* ---------- main wall (z = 0): tiles to TILE_TOP, paint above, holes for door + patch ---------- */
+const mainWall = new THREE.Group(); scene.add(mainWall);
+// back mass so it reads as a solid wall from above
+blk(-T, WALL_W+T, 0, H, -T, 0, mat.paint, mainWall);
+function wallRect(x0,x1,y0,y1){
+  if(x1<=x0||y1<=y0) return;
+  // split at TILE_TOP so the lower part is tiled and the upper part painted
+  const tY1=Math.min(y1,TILE_TOP);
+  if(tY1>y0) face(x1-x0, tY1-y0, mat.tile, [(x0+x1)/2,(y0+tY1)/2,0.002], null, x0, y0, mainWall);
+  const pY0=Math.max(y0,TILE_TOP);
+  if(y1>pY0) face(x1-x0, y1-pY0, mat.paint, [(x0+x1)/2,(pY0+y1)/2,0.002], null, x0, pY0, mainWall);
+}
+// left of patch, patch column (below / above), between patch and door, over door, right of door
+wallRect(0, PATCH.x0, 0, H);
+wallRect(PATCH.x0, PATCH.x1, 0, PATCH.y0);
+wallRect(PATCH.x0, PATCH.x1, PATCH.y1, H);
+wallRect(PATCH.x1, DOOR_X0, 0, H);
+wallRect(DOOR_X0, DOOR_X1, DOOR_H, H);
+wallRect(DOOR_X1, WALL_W, 0, H);
+// exposed render (where tiles were removed)
+face(PATCH.x1-PATCH.x0, PATCH.y1-PATCH.y0, mat.patch, [(PATCH.x0+PATCH.x1)/2,(PATCH.y0+PATCH.y1)/2,0.001], null, 0, 0, mainWall);
+// small towel hook seen in the photos
+const hook=new THREE.Mesh(new THREE.SphereGeometry(0.022,16,12), mat.cab); hook.position.set(2.42,1.62,0.02); hook.scale.z=.6; mainWall.add(hook);
+
+/* ---------- aluminium louvered door (96 cm) ---------- */
+const door = new THREE.Group(); scene.add(door);
+blk(DOOR_X0, DOOR_X1, 0.0, DOOR_H, -0.035, 0.0, mat.alu, door);
+blk(DOOR_X0-0.03, DOOR_X0, 0, DOOR_H+0.03, -0.04, 0.012, mat.aluF, door);
+blk(DOOR_X1, DOOR_X1+0.03, 0, DOOR_H+0.03, -0.04, 0.012, mat.aluF, door);
+blk(DOOR_X0-0.03, DOOR_X1+0.03, DOOR_H, DOOR_H+0.03, -0.04, 0.012, mat.aluF, door);
+// hasp + padlock
+blk(DOOR_X0+0.02, DOOR_X0+0.10, 1.38, 1.41, 0.0, 0.012, mat.steel, door);
+blk(DOOR_X0+0.04, DOOR_X0+0.08, 1.30, 1.36, 0.0, 0.02, mat.steel, door);
+blk(DOOR_X0+0.02, DOOR_X0+0.10, 0.30, 0.33, 0.0, 0.012, mat.steel, door);
+
+/* ---------- left side wall (x = 0): glass door next to the main wall, then the tanque ---------- */
+const leftWall = new THREE.Group(); scene.add(leftWall);
+function leftRect(z0,z1,y0,y1){
+  if(z1<=z0||y1<=y0) return;
+  const tY1=Math.min(y1,TILE_TOP);
+  if(tY1>y0) face(z1-z0, tY1-y0, mat.tile, [0.002,(y0+tY1)/2,(z0+z1)/2], [0,Math.PI/2,0], -z1, y0, leftWall);
+  const pY0=Math.max(y0,TILE_TOP);
+  if(y1>pY0) face(z1-z0, y1-pY0, mat.paint, [0.002,(pY0+y1)/2,(z0+z1)/2], [0,Math.PI/2,0], -z1, pY0, leftWall);
+}
+leftRect(0, GLASS_Z0, 0, H);
+leftRect(GLASS_Z0, GLASS_Z1, DOOR_H, H);
+leftRect(GLASS_Z1, ROOM_D, 0, H);
+blk(-T, 0, 0, H, -T, GLASS_Z0, mat.paint, leftWall);
+blk(-T, 0, DOOR_H, H, GLASS_Z0, GLASS_Z1, mat.paint, leftWall);
+blk(-T, 0, 0, H, GLASS_Z1, ROOM_D, mat.paint, leftWall);
+// jambs + sliding glass panel (frosted band like the photo)
+blk(-T, 0.015, 0, DOOR_H, GLASS_Z0-0.02, GLASS_Z0, mat.jamb, leftWall);
+blk(-T, 0.015, 0, DOOR_H, GLASS_Z1, GLASS_Z1+0.02, mat.jamb, leftWall);
+blk(-T, 0.015, DOOR_H, DOOR_H+0.03, GLASS_Z0-0.02, GLASS_Z1+0.02, mat.jamb, leftWall);
+const gl=GLASS_W*0.55;
+blk(-0.05,-0.04, 0, DOOR_H, GLASS_Z1-gl, GLASS_Z1, mat.glass, leftWall);
+blk(-0.052,-0.038, 0.95, 1.85, GLASS_Z1-gl, GLASS_Z1, mat.frost, leftWall);
+blk(-0.06,-0.035, 0.85, 1.15, GLASS_Z1-gl+0.045, GLASS_Z1-gl+0.06, mat.steel, leftWall);
+
+/* ---------- far end of the passage (x = WALL_W), only up to the kitchen block ---------- */
+const farWall = new THREE.Group(); scene.add(farWall);
+face(CORR, TILE_TOP, mat.tile, [WALL_W-0.002, TILE_TOP/2, CORR/2], [0,-Math.PI/2,0], 0, 0, farWall);
+face(CORR, H-TILE_TOP, mat.paint, [WALL_W-0.002, (TILE_TOP+H)/2, CORR/2], [0,-Math.PI/2,0], 0, TILE_TOP, farWall);
+blk(WALL_W, WALL_W+T, 0, H, -T, CORR+T, mat.paint, farWall);
+
+/* ---------- furniture: tanque (left) and kitchen counter (right), both ending 1,02 m from the main wall ---------- */
+const furn = new THREE.Group(); scene.add(furn);
+// tanque cabinet: black glass doors on the side facing the room, black top with basin
+const TZ0=CORR, TZ1=CORR+TANQ_L;
+blk(0, TANQ_D, 0.04, TANQ_H-0.03, TZ0, TZ1, mat.cab, furn);
+blk(TANQ_D, TANQ_D+0.006, 0.10, TANQ_H-0.08, TZ0+0.04, TZ1-0.04, mat.black, furn);
+blk(0, TANQ_D, TANQ_H-0.03, TANQ_H, TZ0, TZ1, mat.black, furn);
+blk(0.08, TANQ_D-0.08, TANQ_H-0.004, TANQ_H+0.002, TZ0+0.12, TZ0+0.62, mat.patch, furn);
+// faucets on the left wall above the tanque
+[TZ0+0.35, TZ0+0.85].forEach(z=> blk(0, 0.08, 1.12, 1.16, z-0.02, z+0.02, mat.black, furn));
+// washing machine beside the tanque
+blk(0.02, 0.58, 0, 0.95, TZ1+0.03, TZ1+0.60, mat.cab, furn);
+// upper cabinets over the tanque
+blk(0, 0.34, 1.80, 2.40, TZ0, TZ1, mat.cab, furn);
+
+// kitchen counter: front at KIT_X0, wall behind at KIT_X1, black top with sink
+blk(KIT_X0, KIT_X1, 0.04, KIT_H-0.03, CORR, ROOM_D, mat.cab, furn);
+blk(KIT_X0-0.006, KIT_X0, 0.10, KIT_H-0.08, CORR+0.04, ROOM_D-0.04, mat.black, furn);
+blk(KIT_X0-0.02, KIT_X1, KIT_H-0.03, KIT_H, CORR, ROOM_D, mat.black, furn);
+blk(KIT_X0+0.08, KIT_X1-0.10, KIT_H-0.004, KIT_H+0.002, CORR+1.10, CORR+1.60, mat.steel, furn);
+// bin on the counter near the passage
+blk(KIT_X0+0.10, KIT_X0+0.42, KIT_H, KIT_H+0.36, CORR+0.05, CORR+0.33, mat.black, furn);
+
+/* ---------- kitchen block walls: wall behind the counter + face toward the main wall ---------- */
+const kitWall = new THREE.Group(); scene.add(kitWall);
+// wall behind the kitchen counter (faces the room, -x)
+face(ROOM_D-CORR, TILE_TOP, mat.tile, [KIT_X1-0.002, TILE_TOP/2, (CORR+ROOM_D)/2], [0,-Math.PI/2,0], CORR, 0, kitWall);
+face(ROOM_D-CORR, H-TILE_TOP, mat.paint, [KIT_X1-0.002, (TILE_TOP+H)/2, (CORR+ROOM_D)/2], [0,-Math.PI/2,0], CORR, TILE_TOP, kitWall);
+// face of the block toward the main wall (z = CORR), from the kitchen wall to the far end
+face(WALL_W-KIT_X1, TILE_TOP, mat.tile, [(KIT_X1+WALL_W)/2, TILE_TOP/2, CORR+0.002], [0,Math.PI,0], 0, 0, kitWall);
+face(WALL_W-KIT_X1, H-TILE_TOP, mat.paint, [(KIT_X1+WALL_W)/2, (TILE_TOP+H)/2, CORR+0.002], [0,Math.PI,0], 0, TILE_TOP, kitWall);
+blk(KIT_X1, WALL_W+T, 0, H, CORR+0.004, ROOM_D, mat.paint, kitWall);
+// tall hanging cabinet with towels, across the passage from the louvered door
+blk(DOOR_X0+0.30, DOOR_X0+0.76, 0.58, 1.92, CORR-0.32, CORR, mat.cab, kitWall);
+
+/* ---------- measurements ---------- */
+const dims = new THREE.Group(); scene.add(dims);
+function inkMat(col){ return new THREE.MeshBasicMaterial({color:col, depthTest:false, transparent:true, toneMapped:false}); }
+const INK = {meas: inkMat('#1d4e89'), est: inkMat('#8a5a1c')};
+function rod(a,b,r,m){
+  const d=new THREE.Vector3().subVectors(b,a), len=d.length();
+  const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,8), m);
+  o.position.copy(a).addScaledVector(d,0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), d.normalize());
+  o.renderOrder=999; return o;
+}
+function textSprite(text, col){
+  const font='700 44px Kalam, "Comic Sans MS", cursive';
+  const c=document.createElement('canvas'); const g=c.getContext('2d'); g.font=font;
+  c.width=Math.ceil(g.measureText(text).width)+44; c.height=72;
+  g.font=font; g.fillStyle='#fffdf5'; g.strokeStyle=col; g.lineWidth=3;
+  const r=18, w=c.width-4, h=c.height-4;
+  g.beginPath(); g.moveTo(2+r,2); g.lineTo(2+w-r,2); g.quadraticCurveTo(2+w,2,2+w,2+r); g.lineTo(2+w,2+h-r); g.quadraticCurveTo(2+w,2+h,2+w-r,2+h); g.lineTo(2+r,2+h); g.quadraticCurveTo(2,2+h,2,2+h-r); g.lineTo(2,2+r); g.quadraticCurveTo(2,2,2+r,2); g.closePath();
+  g.fill(); g.stroke();
+  g.fillStyle=col; g.textAlign='center'; g.textBaseline='middle'; g.fillText(text,c.width/2,c.height/2+3);
+  const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; t.anisotropy=maxAniso;
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t, depthTest:false, transparent:true, toneMapped:false}));
+  const hg=0.085; s.scale.set(hg*c.width/c.height, hg, 1); s.renderOrder=1000; return s;
+}
+function dim(a,b,text,tick,off,est){
+  const m=est?INK.est:INK.meas, col=est?'#8a5a1c':'#1d4e89';
+  const A=new THREE.Vector3(...a), B=new THREE.Vector3(...b), K=new THREE.Vector3(...tick).multiplyScalar(0.03);
+  dims.add(rod(A,B,0.004,m)); dims.add(rod(A.clone().add(K),A.clone().sub(K),0.004,m)); dims.add(rod(B.clone().add(K),B.clone().sub(K),0.004,m));
+  const s=textSprite(text,col); s.position.copy(A).add(B).multiplyScalar(0.5).add(new THREE.Vector3(...off)); dims.add(s);
+}
+function buildDims(){
+  const z=0.05;
+  // measured
+  dim([0,H-0.08,z],[WALL_W,H-0.08,z],'3,74 m',[0,1,0],[0,-0.07,0]);
+  dim([0.06,0,z],[0.06,H,z],'2,73 m',[1,0,0],[0.17,0,0]);
+  dim([TANQ_D/2,0.02,0],[TANQ_D/2,0.02,CORR],'1,02 m',[1,0,0],[0.0,0.08,0]);
+  dim([TANQ_D,TANQ_H+0.03,CORR+0.25],[KIT_X0,TANQ_H+0.03,CORR+0.25],'~1,0 m',[0,1,0],[0,0.07,0],true);
+  dim([DOOR_X0,DOOR_H+0.12,z],[DOOR_X1,DOOR_H+0.12,z],'96 cm',[0,1,0],[0,0.07,0]);
+  // estimated
+  dim([PATCH.x0,PATCH.y1+0.08,z],[PATCH.x1,PATCH.y1+0.08,z],'~128 cm',[0,1,0],[0,0.07,0],true);
+  dim([PATCH.x1+0.08,PATCH.y0,z],[PATCH.x1+0.08,PATCH.y1,z],'~81 cm',[1,0,0],[0.15,0,0],true);
+  dim([PATCH.x0+0.15,0,z],[PATCH.x0+0.15,PATCH.y0,z],'~1,23 m',[1,0,0],[0.17,0,0],true);
+  dim([0.03,DOOR_H+0.06,GLASS_Z0],[0.03,DOOR_H+0.06,GLASS_Z1],'porta ~80 cm',[0,1,0],[0.02,0.07,0],true);
+}
+const fontReady = (document.fonts && document.fonts.load) ? Promise.race([document.fonts.load('700 44px Kalam'), new Promise(r=>setTimeout(r,1500))]) : Promise.resolve();
+fontReady.catch(()=>{}).then(buildDims);
+document.getElementById('dims').addEventListener('change', e=> { dims.visible=e.target.checked; });
+
+/* ---------- controls & views ---------- */
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping=true; controls.dampingFactor=0.08;
+controls.minDistance=0.15; controls.maxDistance=12; controls.screenSpacePanning=true;
+
+// "hide" lists the groups that would block the camera in that view
+const VIEWS = {
+  front:   {target:[WALL_W/2-0.6,1.36,0],dir:[0,0.05,1],    fit:[WALL_W+1.7,H+0.5], hide:['furn']},
+  photo:   {pos:[1.15,1.62,ROOM_D-0.1], target:[1.15,1.25,0], hide:[]},
+  corridor:{pos:[0.25,1.55,0.62], target:[3.7,1.15,0.45], hide:[]},
+  door:    {target:[DOOR_X0+0.2,1.15,0.1],dir:[-0.25,0.08,1],fit:[2.2,2.45],  hide:['furn']},
+  entry:   {pos:[2.6,1.5,0.62], target:[0,1.1,0.55], hide:[]},
+  plan:    {target:[WALL_W/2-0.5,0,ROOM_D/2],dir:[0,1,0.001], fit:[9.5,7], hide:[]}
+};
+const GROUPS = {furn};
+let tween=null;
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function viewPose(name){
+  const v=VIEWS[name];
+  if(v.pos) return {pos:new THREE.Vector3(...v.pos), target:new THREE.Vector3(...v.target)};
+  const d=new THREE.Vector3(...v.dir).normalize();
+  const tf=Math.tan(THREE.MathUtils.degToRad(camera.fov)/2);
+  const dist=Math.max(v.fit[1]/2/tf, v.fit[0]/2/(tf*camera.aspect))*1.05+0.2;
+  const t=new THREE.Vector3(...v.target); return {pos:t.clone().addScaledVector(d,dist), target:t};
+}
+let currentView='front';
+function applyHide(name){
+  currentView=name;
+  const optOn=document.getElementById('opp').checked;
+  Object.keys(GROUPS).forEach(k=>{ GROUPS[k].visible = VIEWS[name].hide.indexOf(k)<0 && optOn; });
+}
+document.getElementById('opp').addEventListener('change', ()=> applyHide(currentView));
+function goTo(name, instant){
+  applyHide(name);
+  const p=viewPose(name);
+  if(instant||reduceMotion){ camera.position.copy(p.pos); controls.target.copy(p.target); controls.update(); tween=null; return; }
+  tween={t0:performance.now(), dur:750, fp:camera.position.clone(), ft:controls.target.clone(), tp:p.pos, tt:p.target};
+}
+controls.addEventListener('start', ()=> { tween=null; });
+// when the user orbits freely, bring back anything hidden that is now behind the camera
+controls.addEventListener('end', function(){
+  furn.visible = document.getElementById('opp').checked;
+});
+const wrap=document.querySelector('[data-group="view"]');
+wrap.addEventListener('click', function(e){
+  const b=e.target.closest('button'); if(!b) return;
+  wrap.querySelectorAll('button').forEach(x=> x.setAttribute('aria-pressed', String(x===b)));
+  goTo(b.dataset.v);
+});
+
+function resize(){ const w=stage.clientWidth, h=stage.clientHeight; renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+window.addEventListener('resize', resize);
+
+const qv=new URLSearchParams(location.search).get('view'); goTo(VIEWS[qv]?qv:'front', true);
+function ease(t){ return t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2; }
+let first=true;
+function frame(now){
+  requestAnimationFrame(frame);
+  if(tween){
+    const k=Math.min(1,(now-tween.t0)/tween.dur), e=ease(k);
+    camera.position.lerpVectors(tween.fp,tween.tp,e); controls.target.lerpVectors(tween.ft,tween.tt,e);
+    if(k>=1) tween=null;
+  }
+  controls.update(); renderer.render(scene,camera);
+  if(first){ first=false; statusEl.hidden=true; }
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
