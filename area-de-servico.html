@@ -88,6 +88,7 @@ summary{cursor:pointer;font-size:14px;font-weight:600}
       </div>
     </fieldset>
     <label class="check"><input type="checkbox" id="opp" checked> Mostrar tanque e bancada da cozinha</label>
+    <label class="check"><input type="checkbox" id="proj" checked> Mostrar projetado com freezer</label>
     <label class="check"><input type="checkbox" id="dims" checked> Mostrar medidas</label>
     <details open>
       <summary>Medidas</summary>
@@ -103,6 +104,22 @@ summary{cursor:pointer;font-size:14px;font-weight:600}
         <div class="est">Bancada da cozinha a ~1,60 m da parede da porta de vidro; passagem entre tanque e bancada ~1,0 m</div>
       </div>
     </details>
+    <details open>
+      <summary>Projetado com freezer</summary>
+      <div class="sheet">
+        <div>Largura total: 141 cm (de 62 cm a 2,03 m da parede da porta de vidro)</div>
+        <div>Freezer: Midea MDRC151FZD013, horizontal 100 L, 54,5 L × 49,5 P × 85 A cm</div>
+        <div>Nicho aberto de 65 cm, sem tampo por cima (a tampa abre para cima)</div>
+        <div>Freezer a 5 cm da parede e ~5 cm de folga de cada lado para ventilar</div>
+        <div class="est">Tampa aberta chega a ~1,30 m; o aéreo começa a 1,50 m</div>
+        <div>Armário baixo ao lado: 76 × 95 cm, 30 cm de profundidade, 2 portas</div>
+        <div>Tampo do armário baixo a 95 cm do piso</div>
+        <div>Painel de fundo de 95 cm a 1,50 m, cobrindo o reboco</div>
+        <div>Aéreo: 141 × 90 cm, 35 cm de profundidade, de 1,50 m a 2,40 m, 3 portas</div>
+        <div>MDF Cinza Cristal, puxadores finos</div>
+      </div>
+    </details>
+    <p class="note">Na frente do freezer sobram 48 cm até a linha do tanque. É apertado para quem vem da porta de vidro. Encostado direto na parede (sem os 5 cm), sobram 53 cm; confira no manual a folga mínima de ventilação.</p>
     <p class="note">Em azul: medidas que você passou. Em marrom: estimadas pelas fotos, confira com a trena.</p>
     <p class="hint">Arraste para girar. Botão direito ou dois dedos movem a vista. Role ou faça pinça para dar zoom.</p>
   </div>
@@ -270,6 +287,45 @@ blk(DOOR_X0+0.02, DOOR_X0+0.10, 1.38, 1.41, 0.0, 0.012, mat.steel, door);
 blk(DOOR_X0+0.04, DOOR_X0+0.08, 1.30, 1.36, 0.0, 0.02, mat.steel, door);
 blk(DOOR_X0+0.02, DOOR_X0+0.10, 0.30, 0.33, 0.0, 0.012, mat.steel, door);
 
+/* ---------- projetado: freezer niche + shallow cabinet + uppers, under/over the exposed patch ----------
+   x 0.62 → 2.03: starts at the tanque line (keeps the glass-door corner free) and ends at the patch's right edge.
+   Lower left: open niche for the Midea MDRC151FZD013 chest freezer (54,5 L × 49,5 P × 85 A cm, lid opens up).
+   Lower right: 30 cm deep cabinet so the walk to the 96 cm door stays ~72 cm wide.
+   Back panel covers the patch between the counter and the uppers.                                         */
+const FZ = {w:0.545, d:0.495, h:0.85, lid:0.45, back:0.05};   // Midea MDRC151FZD013
+const PJ = {x0:0.62, x1:2.03, fzX1:1.27, deep:FZ.back+FZ.d, shallow:0.30, top:0.95, upY0:1.50, upY1:2.40, upD:0.35, plinth:0.10};
+const proj = new THREE.Group(); scene.add(proj);
+const mdf  = new THREE.MeshStandardMaterial({color:'#d1d2d6', roughness:.65});   // MDF Cinza Cristal
+const gap  = new THREE.MeshStandardMaterial({color:'#6d7073', roughness:.8});
+const fzM  = new THREE.MeshStandardMaterial({color:'#f4f5f4', roughness:.35});
+const P = 0.018;  // panel thickness
+// chest freezer, centred in the open niche, 5 cm off the wall for ventilation (no top over it: the lid opens up)
+const fx0=(PJ.x0+PJ.fzX1-FZ.w)/2, fx1=fx0+FZ.w;
+blk(fx0, fx1, 0.02, FZ.h-0.06, FZ.back, FZ.back+FZ.d, fzM, proj);           // body
+blk(fx0, fx1, FZ.h-0.06, FZ.h, FZ.back-0.005, FZ.back+FZ.d+0.005, fzM, proj);  // lid
+blk(fx0, fx1, FZ.h-0.062, FZ.h-0.058, FZ.back+FZ.d+0.004, FZ.back+FZ.d+0.006, gap, proj);
+blk(fx0+FZ.w/2-0.08, fx0+FZ.w/2+0.08, FZ.h-0.05, FZ.h-0.03, FZ.back+FZ.d+0.005, FZ.back+FZ.d+0.02, gap, proj);
+blk(fx0+0.02, fx0+0.10, 0.06, 0.12, FZ.back+FZ.d, FZ.back+FZ.d+0.003, gap, proj);   // control panel
+// ghost of the open lid, to check it clears the uppers
+const lidGhost=new THREE.MeshBasicMaterial({color:'#7aa7c7', transparent:true, opacity:.25, depthWrite:false});
+blk(fx0, fx1, FZ.h, FZ.h+FZ.lid, FZ.back-0.01, FZ.back+0.02, lidGhost, proj);
+// shallow lower cabinet (2 doors), on a recessed plinth
+blk(PJ.fzX1, PJ.x1, 0, PJ.plinth, 0, PJ.shallow-0.04, gap, proj);
+blk(PJ.fzX1, PJ.x1, PJ.plinth, PJ.top, 0, PJ.shallow, mdf, proj);
+const lw=(PJ.x1-PJ.fzX1)/2;
+blk(PJ.fzX1+lw-0.0015, PJ.fzX1+lw+0.0015, PJ.plinth+0.01, PJ.top-0.04, PJ.shallow, PJ.shallow+0.002, gap, proj);
+blk(PJ.fzX1, PJ.x1, PJ.top-0.034, PJ.top-0.031, PJ.shallow, PJ.shallow+0.002, gap, proj);
+// back panel over the patch, between the counter tops and the uppers
+blk(PJ.x0, PJ.x1, PJ.top, PJ.upY0, 0, 0.015, mdf, proj);
+// uppers: 3 doors, 35 cm deep
+blk(PJ.x0, PJ.x1, PJ.upY0, PJ.upY1, 0, PJ.upD, mdf, proj);
+const uw=(PJ.x1-PJ.x0)/3;
+[1,2].forEach(i=> blk(PJ.x0+uw*i-0.0015, PJ.x0+uw*i+0.0015, PJ.upY0+0.01, PJ.upY1-0.01, PJ.upD, PJ.upD+0.002, gap, proj));
+// slim pulls
+[0,1,2].forEach(i=> blk(PJ.x0+uw*i+uw/2-0.10, PJ.x0+uw*i+uw/2+0.10, PJ.upY0+0.02, PJ.upY0+0.035, PJ.upD, PJ.upD+0.015, mat.steel, proj));
+[0,1].forEach(i=> blk(PJ.fzX1+lw*i+lw/2-0.08, PJ.fzX1+lw*i+lw/2+0.08, PJ.top-0.07, PJ.top-0.055, PJ.shallow, PJ.shallow+0.015, mat.steel, proj));
+document.getElementById('proj').addEventListener('change', e=> { proj.visible=e.target.checked; projDims.visible=e.target.checked; });
+
 /* ---------- left side wall (x = 0): glass door next to the main wall, then the tanque ---------- */
 const leftWall = new THREE.Group(); scene.add(leftWall);
 function leftRect(z0,z1,y0,y1){
@@ -364,6 +420,7 @@ function dim(a,b,text,tick,off,est){
   dims.add(rod(A,B,0.004,m)); dims.add(rod(A.clone().add(K),A.clone().sub(K),0.004,m)); dims.add(rod(B.clone().add(K),B.clone().sub(K),0.004,m));
   const s=textSprite(text,col); s.position.copy(A).add(B).multiplyScalar(0.5).add(new THREE.Vector3(...off)); dims.add(s);
 }
+const projDims = new THREE.Group(); scene.add(projDims);
 function buildDims(){
   const z=0.05;
   // measured
@@ -376,11 +433,23 @@ function buildDims(){
   dim([PATCH.x0,PATCH.y1+0.08,z],[PATCH.x1,PATCH.y1+0.08,z],'~128 cm',[0,1,0],[0,0.07,0],true);
   dim([PATCH.x1+0.08,PATCH.y0,z],[PATCH.x1+0.08,PATCH.y1,z],'~81 cm',[1,0,0],[0.15,0,0],true);
   dim([PATCH.x0+0.15,0,z],[PATCH.x0+0.15,PATCH.y0,z],'~1,23 m',[1,0,0],[0.17,0,0],true);
+  // projetado
+  const pd0=dims.children.length;
+  dim([PJ.x0,PJ.upY1+0.06,PJ.upD],[PJ.x1,PJ.upY1+0.06,PJ.upD],'projetado 141 cm',[0,1,0],[0,0.07,0]);
+  dim([PJ.x0,0.03,PJ.deep+0.02],[PJ.fzX1,0.03,PJ.deep+0.02],'nicho 65 cm',[0,1,0],[0,0.07,0.02]);
+  dim([PJ.fzX1+0.03,0,PJ.shallow+0.02],[PJ.fzX1+0.03,PJ.top,PJ.shallow+0.02],'95 cm',[1,0,0],[0.12,0,0]);
+  dim([PJ.x0-0.03,0,PJ.deep],[PJ.x0-0.03,FZ.h,PJ.deep],'freezer 85 cm',[1,0,0],[-0.17,0,0]);
+  dim([PJ.x0-0.03,FZ.h,FZ.back],[PJ.x0-0.03,PJ.upY0,FZ.back],'tampa aberta ~1,30 m',[1,0,0],[-0.22,0,0],true);
+  dim([PJ.x1+0.04,PJ.upY0,PJ.upD],[PJ.x1+0.04,PJ.upY1,PJ.upD],'90 cm',[1,0,0],[0.12,0,0]);
+  dim([PJ.x1-0.25,PJ.upY0-0.02,0],[PJ.x1-0.25,PJ.upY0-0.02,PJ.upD],'35 cm',[1,0,0],[0.1,-0.06,0]);
+  dim([(PJ.x0+PJ.fzX1)/2,0.03,PJ.deep],[(PJ.x0+PJ.fzX1)/2,0.03,CORR],'passagem '+Math.round((CORR-PJ.deep)*100)+' cm',[1,0,0],[0.18,0.07,0]);
+  dim([PJ.x1-0.25,0.03,PJ.shallow],[PJ.x1-0.25,0.03,CORR],'passagem 72 cm',[1,0,0],[0.18,0.07,0]);
+  dims.children.splice(pd0).forEach(o=> projDims.add(o));
   dim([0.03,DOOR_H+0.06,GLASS_Z0],[0.03,DOOR_H+0.06,GLASS_Z1],'porta ~80 cm',[0,1,0],[0.02,0.07,0],true);
 }
 const fontReady = (document.fonts && document.fonts.load) ? Promise.race([document.fonts.load('700 44px Kalam'), new Promise(r=>setTimeout(r,1500))]) : Promise.resolve();
 fontReady.catch(()=>{}).then(buildDims);
-document.getElementById('dims').addEventListener('change', e=> { dims.visible=e.target.checked; });
+document.getElementById('dims').addEventListener('change', e=> { dims.visible=e.target.checked; projDims.visible=e.target.checked && document.getElementById('proj').checked; });
 
 /* ---------- controls & views ---------- */
 const controls = new THREE.OrbitControls(camera, renderer.domElement);
