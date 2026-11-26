@@ -91,13 +91,13 @@ summary{cursor:pointer;font-size:14px;font-weight:600}
       <legend>Projetado</legend>
       <div class="seg" data-group="proj">
         <button data-v="none" aria-pressed="false">Sem projetado</button>
-        <button data-v="aramada" aria-pressed="true">1. Fruteira aramada + torre + forno</button>
-        <button data-v="quente" aria-pressed="false">2. Torre quente (forno embutido)</button>
+        <button data-v="aramada" aria-pressed="true">1. Fruteira + torre + forno</button>
+        <button data-v="semTorre" aria-pressed="false">2. Fruteira + forno, sem torre</button>
       </div>
     </fieldset>
     <label class="check"><input type="checkbox" id="open"> Ver por dentro (sem portas, com medidas internas)</label>
-    <label class="check"><input type="checkbox" id="wood"> Painel amadeirado completo (atrás do freezer, da linha suspensa de 15 cm até o aéreo)</label>
-    <label class="check"><input type="checkbox" id="opp" checked> Mostrar tanque e bancada da cozinha</label>
+    <label class="check"><input type="checkbox" id="appl"> Esconder forno e freezer (ver as tomadas)</label>
+    <label class="check"><input type="checkbox" id="focus"> Só o projetado (esconder as outras paredes e os móveis)</label>
     <fieldset>
       <legend>Medidas</legend>
       <label class="check"><input type="checkbox" id="dSize" checked> Tamanho do projetado e distância aos cantos</label>
@@ -106,6 +106,8 @@ summary{cursor:pointer;font-size:14px;font-weight:600}
       <label class="check"><input type="checkbox" id="dHeight"> Alturas internas</label>
       <label class="check"><input type="checkbox" id="dOven"> Forno e folgas</label>
       <label class="check"><input type="checkbox" id="dDepth"> Profundidades e passagem</label>
+      <label class="check"><input type="checkbox" id="dOutlet" checked> Tomadas (do canto e do piso)</label>
+      <label class="check"><input type="checkbox" id="dPatch" checked> Reboco exposto (posição e tamanho)</label>
       <label class="check"><input type="checkbox" id="dRoom"> Medidas do ambiente</label>
     </fieldset>
     <details open>
@@ -117,7 +119,8 @@ summary{cursor:pointer;font-size:14px;font-weight:600}
         <div>Porta de alumínio: 96 cm de largura</div>
         <div class="est">Porta de vidro: 80 cm (largura livre, qualquer valor)</div>
         <div class="est">Altura das portas: 2,05 m (não importa)</div>
-        <div class="est">Reboco exposto: ~128 × 81 cm, de 1,23 m a 2,04 m do piso</div>
+        <div>Reboco exposto: 109 cm de largura, a 76 cm da parede esquerda (76 → 185 cm), base a 1,37 m do piso</div>
+        <div class="est">Topo do reboco: ~2,04 m do piso (altura ~67 cm), confirme</div>
         <div class="est">Azulejo até ~1,73 m, peças de ~43 cm</div>
         <div class="est">Bancada da cozinha a ~1,60 m da parede da porta de vidro; passagem entre tanque e bancada ~1,0 m</div>
       </div>
@@ -158,7 +161,7 @@ const DOOR_W = 0.96;            // measured: aluminium louvered door
 const DOOR_H = 2.05;            // estimate, "doesn't matter"
 const DOOR_X1 = WALL_W - 0.04, DOOR_X0 = DOOR_X1 - DOOR_W;
 const GLASS_W = 0.80, GLASS_Z0 = 0.12, GLASS_Z1 = GLASS_Z0 + GLASS_W;   // "any width"; on the left side wall
-const PATCH = {x0:0.75, x1:2.03, y0:1.23, y1:2.04};                    // estimate from photo
+const PATCH = {x0:0.76, x1:0.76+1.09, y0:1.37, y1:2.04};               // measured: 76 cm from the left wall, 109 cm wide, base 1,37 m; top is an estimate
 const TILE = 0.43, TILE_TOP = 4*TILE;                                   // estimate from photo
 const ROOM_D = 3.4;             // how far the room is drawn toward the viewer (estimate)
 const TANQ_D = 0.58, TANQ_L = 1.20, TANQ_H = 0.86;                      // tanque along the left wall (estimate)
@@ -257,8 +260,9 @@ const fill = new THREE.DirectionalLight(0xffffff, 0.35); fill.position.set(1.5,3
 /* ---------- floor ---------- */
 face(WALL_W, ROOM_D, mat.floor, [WALL_W/2, 0, ROOM_D/2], [-Math.PI/2,0,0], 0, 0);
 // drain cover in front of the louvered door
-blk(DOOR_X0+0.20, DOOR_X0+0.62, 0, 0.004, 0.25, 0.67, mat.drain);
-blk(DOOR_X0+0.38, DOOR_X0+0.44, 0.004, 0.012, 0.44, 0.48, mat.steel);
+const drain = new THREE.Group(); scene.add(drain);
+blk(DOOR_X0+0.20, DOOR_X0+0.62, 0, 0.004, 0.25, 0.67, mat.drain, drain);
+blk(DOOR_X0+0.38, DOOR_X0+0.44, 0.004, 0.012, 0.44, 0.48, mat.steel, drain);
 
 /* ---------- main wall (z = 0): tiles to TILE_TOP, paint above, holes for door + patch ---------- */
 const mainWall = new THREE.Group(); scene.add(mainWall);
@@ -370,6 +374,7 @@ function rod(a,b,r,m){
   o.position.copy(a).addScaledVector(d,0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), d.normalize());
   o.renderOrder=999; return o;
 }
+const LABEL_REF=3.0, _lp=new THREE.Vector3();
 function textSprite(text, col){
   const font='700 44px Kalam, "Comic Sans MS", cursive';
   const c=document.createElement('canvas'); const g=c.getContext('2d'); g.font=font;
@@ -381,7 +386,10 @@ function textSprite(text, col){
   g.fillStyle=col; g.textAlign='center'; g.textBaseline='middle'; g.fillText(text,c.width/2,c.height/2+3);
   const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; t.anisotropy=maxAniso;
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t, depthTest:false, transparent:true, toneMapped:false}));
-  const hg=0.085; s.scale.set(hg*c.width/c.height, hg, 1); s.renderOrder=1000; return s;
+  const hg=0.085, lw=hg*c.width/c.height; s.scale.set(lw, hg, 1); s.renderOrder=1000;
+  // closer than LABEL_REF the label keeps its on-screen size instead of growing, so zooming in leaves room for the drawing
+  s.onBeforeRender=function(r,sc,cam){ const k=Math.min(1, cam.position.distanceTo(s.getWorldPosition(_lp))/LABEL_REF); s.scale.set(lw*k, hg*k, 1); };
+  return s;
 }
 function dim(a,b,text,tick,off,est){
   const m=est?INK.est:INK.meas, col=est?'#8a5a1c':'#1d4e89';
@@ -400,13 +408,17 @@ const TOP = 0.95;
 const proj = new THREE.Group(); scene.add(proj);
 const projDims = new THREE.Group(); scene.add(projDims);
 // one group per checkbox; 'size' = overall size + distances to the corners (on by default)
-const DG = {}; ['size','mod','doors','inside','height','oven','depth'].forEach(k=>{ DG[k]=new THREE.Group(); projDims.add(DG[k]); });
+const DG = {}; ['size','mod','doors','inside','height','oven','depth','outlet'].forEach(k=>{ DG[k]=new THREE.Group(); projDims.add(DG[k]); });
 
 const freijoTex = canvasTex(256,512,function(g,w,h){
   g.fillStyle='#b98a5c'; g.fillRect(0,0,w,h);
   for(let i=0;i<70;i++){ const x=Math.random()*w; g.strokeStyle='rgba('+(90+Math.random()*40)+','+(55+Math.random()*25)+',30,'+(0.10+Math.random()*0.18)+')'; g.lineWidth=0.6+Math.random()*2.2; g.beginPath(); g.moveTo(x,0); g.bezierCurveTo(x+(Math.random()-.5)*14,h*.33,x+(Math.random()-.5)*14,h*.66,x+(Math.random()-.5)*10,h); g.stroke(); }
 }, 1/0.6, 1/1.2);
 const PM = {
+  white:  new THREE.MeshStandardMaterial({color:'#f2f2ef', roughness:.55}),     // MDF branco (fruteira)
+  glassF: new THREE.MeshStandardMaterial({color:'#bfdcd3', roughness:.05, metalness:.2, transparent:true, opacity:.5}),
+  glassEdge: new THREE.MeshStandardMaterial({color:'#6fa596', roughness:.2}),
+  outlet: new THREE.MeshStandardMaterial({color:'#f4f4f1', roughness:.4}),
   gray:   new THREE.MeshStandardMaterial({color:'#d1d2d6', roughness:.65}),     // MDF Cinza Cristal
   freijo: new THREE.MeshStandardMaterial({map:freijoTex, roughness:.6}),
   graphite:new THREE.MeshStandardMaterial({color:'#4a4d50', roughness:.55}),
@@ -415,21 +427,22 @@ const PM = {
   inside: new THREE.MeshStandardMaterial({color:'#cdb79a', roughness:.7}),
   gap:    new THREE.MeshStandardMaterial({color:'#5f6265', roughness:.8}),
   fz:     new THREE.MeshStandardMaterial({color:'#f4f5f4', roughness:.35}),
-  led:    new THREE.MeshBasicMaterial({color:'#fff1d6', toneMapped:false}),
   lid:    new THREE.MeshBasicMaterial({color:'#7aa7c7', transparent:true, opacity:.25, depthWrite:false})
 };
 const FRUIT = ['#e8902a','#d23a2a','#f2c230','#7cab3a','#c0392b','#f39c12','#9b59b6'];
 const fruitGeo = new THREE.SphereGeometry(1,14,10);
 
 function B(x0,x1,y0,y1,z0,z1,m){ return blk(x0,x1,y0,y1,z0,z1,m,proj); }
+let APPL=null;   // oven + freezer, hidden by 'Esconder forno e freezer'
+function BA(x0,x1,y0,y1,z0,z1,m){ return blk(x0,x1,y0,y1,z0,z1,m,APPL); }
 function freezer(){
   const x0=(XL+XF-FZ.w)/2, x1=x0+FZ.w, zf=FZ.back+FZ.d;
-  B(x0,x1,0.02,FZ.h-0.06,FZ.back,zf,PM.fz);
-  B(x0,x1,FZ.h-0.06,FZ.h,FZ.back-0.005,zf+0.005,PM.fz);
-  B(x0,x1,FZ.h-0.062,FZ.h-0.058,zf+0.004,zf+0.006,PM.gap);
-  B(x0+FZ.w/2-0.08,x0+FZ.w/2+0.08,FZ.h-0.05,FZ.h-0.03,zf+0.005,zf+0.02,PM.gap);
-  B(x0+0.02,x0+0.10,0.06,0.12,zf,zf+0.003,PM.gap);
-  B(x0,x1,FZ.h,FZ.h+FZ.lid,FZ.back-0.01,FZ.back+0.02,PM.lid);   // open lid, to check clearance
+  BA(x0,x1,0.02,FZ.h-0.06,FZ.back,zf,PM.fz);
+  BA(x0,x1,FZ.h-0.06,FZ.h,FZ.back-0.005,zf+0.005,PM.fz);
+  BA(x0,x1,FZ.h-0.062,FZ.h-0.058,zf+0.004,zf+0.006,PM.gap);
+  BA(x0+FZ.w/2-0.08,x0+FZ.w/2+0.08,FZ.h-0.05,FZ.h-0.03,zf+0.005,zf+0.02,PM.gap);
+  BA(x0+0.02,x0+0.10,0.06,0.12,zf,zf+0.003,PM.gap);
+  BA(x0,x1,FZ.h,FZ.h+FZ.lid,FZ.back-0.01,FZ.back+0.02,PM.lid);   // open lid, to check clearance
 }
 // cabinet body with door/drawer slits on its front face. cols × rows panels; pull: 'h' | 'v' | 'notch' | 'none'
 // cabinet: hollow carcass (sides, top, bottom, back), optional shelves, and doors in DOORS so they can be hidden.
@@ -454,9 +467,8 @@ function cab(x0,x1,y0,y1,d,m,o){
     if(pull==='notch') blk(cx-cw*.35,cx+cw*.35,hi-0.025,hi-0.004,d-0.004,d+0.001,PM.gap,DOORS);
   }
 }
-// wall-hung: no plinth, units start SUSP above the floor, with a soft LED strip underneath
+// wall-hung: no plinth, units start SUSP above the floor
 const SUSP=0.15;
-function plinth(x0,x1,d){ B(x0+0.03,x1-0.03,SUSP-0.003,SUSP,d-0.08,d-0.07,PM.led); }
 function top(x0,x1,d,m,th){ B(x0,x1,TOP-(th||0.03),TOP,0,d,m); }
 function fruits(x0,x1,y,z0,z1,n,seed){
   const r=rng(seed||7);
@@ -465,32 +477,67 @@ function fruits(x0,x1,y,z0,z1,n,seed){
     f.scale.setScalar(s); f.position.set(x0+s+r()*(x1-x0-2*s), y+s+(r()<.3?s*1.4:0), z0+s+r()*(z1-z0-2*s)); f.castShadow=true; proj.add(f);
   }
 }
-// open-front column with pull-out wire baskets full of fruit (gaveta aramada / fruteira)
-function wireFruteira(x0,x1,y0,y1,d,n,m){
-  const t=0.018;
-  B(x0,x0+t,y0,y1,0,d,m); B(x1-t,x1,y0,y1,0,d,m); B(x0,x1,y0,y0+t,0,d,m); B(x0,x1,y1-t,y1,0,d,m); B(x0,x1,y0,y1,0,0.01,PM.inside);
-  const h=(y1-y0-2*t)/n;
-  for(let i=0;i<n;i++){
-    const by=y0+t+i*h+0.02, bx0=x0+t+0.015, bx1=x1-t-0.015, bz1=d-0.01;
-    B(bx0,bx1,by,by+0.006,0.03,bz1,PM.black);                                 // basket floor
-    [0.05,0.11].forEach(k=> B(bx0,bx1,by+k,by+k+0.006,bz1-0.006,bz1,PM.black)); // front rails
-    [bx0,bx1-0.006].forEach(x=> B(x,x+0.006,by,by+0.11,0.03,bz1,PM.black));     // side rails
-    fruits(bx0,bx1,by+0.006,0.06,bz1-0.02,5+n-i,11+i*5);
+// fruteira with 3 MDF drawers, like the reference photo: overlay front with a solid lower band,
+// two side posts and a glass strip between them; white box sides; slatted bottom; telescopic slides
+const DRW={front:0.254, gap:0.003, band:0.12, post:0.05, slide:0.0127, depth:0.35, side:0.20, ft:0.018};   // box sides 20 cm: the top drawer clears the carcass top by 1,7 cm
+function drawerFruteira(x0,x1,y0,y1,d){
+  // outside: left side (seen beside the freezer) in freijó, right side and fronts Cinza Cristal; inside white
+  const t=0.018, m=PM.white, fm=PM.gray;
+  B(x0,x0+t,y0,y1,0,d,PM.freijo); B(x1-t,x1,y0,y1,0,d,fm); B(x0+t,x1-t,y0,y0+t,0,d,m); B(x0+t,x1-t,y1-t,y1,0,d,m); B(x0+t,x1-t,y0+t,y1-t,0,0.01,m);
+  const a=x0+0.0015, b=x1-0.0015, bx0=x0+t+DRW.slide, bx1=x1-t-DRW.slide, bz0=d-DRW.depth, bt=0.015;
+  for(let i=0;i<3;i++){
+    const fy=y0+0.001+i*(DRW.front+DRW.gap), fz=d+DRW.ft;
+    // front (in DOORS, so 'Ver por dentro' takes it off)
+    blk(a,b,fy,fy+DRW.band,d,fz,fm,DOORS);
+    if(i<2) blk(a,b,fy+DRW.front,fy+DRW.front+DRW.gap,d,d+0.002,PM.gap,DOORS);   // shadow line between fronts
+    blk(a,a+DRW.post,fy+DRW.band,fy+DRW.front,d,fz,fm,DOORS); blk(b-DRW.post,b,fy+DRW.band,fy+DRW.front,d,fz,fm,DOORS);
+    // glass behind the U cut of the front, from inside the band up to the top of the box sides (slotted into them)
+    const gt=fy+0.02+DRW.side;
+    blk(bx0,bx1,fy+DRW.band-0.02,gt,d-0.006,d-0.002,PM.glassF,DOORS);
+    blk(bx0,bx1,gt-0.003,gt,d-0.006,d-0.002,PM.glassEdge,DOORS);   // green glass edge on top
+    // box: sides, back, slatted bottom
+    const by=fy+0.02;
+    B(bx0,bx0+bt,by,by+DRW.side,bz0,d,m); B(bx1-bt,bx1,by,by+DRW.side,bz0,d,m); B(bx0+bt,bx1-bt,by,by+DRW.side,bz0,bz0+bt,m);
+    for(let z=bz0+bt+0.01; z+0.03<=d; z+=0.055) B(bx0+bt,bx1-bt,by,by+0.012,z,z+0.03,PM.gray);
+    // slides
+    [bx0-DRW.slide,bx1].forEach(x=> B(x,x+DRW.slide,by+0.05,by+0.085,bz0,d-0.01,mat.steel));
+    fruits(bx0+bt,bx1-bt,by+0.012,bz0+0.03,d-0.03,6+i,11+i*5);
   }
 }
-function ledUnder(x0,x1,y,d){ B(x0+0.03,x1-0.03,y-0.003,y,d-0.06,d-0.05,PM.led); }
 // countertop electric oven (~45 L class): black body, dark glass door, control panel on the right
-const OVEN = {w:0.55, d:0.42, h:0.34};
+const OVEN = {w:0.48, d:0.33, h:0.36, knobs:0.03, back:0.05};   // measured: 48 × 36 × 33 + 3 cm knobs; back 3,5 cm off the 1,5 cm panel
 function oven(x0,x1,base){
   base=base||TOP;
-  const cx=(x0+x1)/2, ox0=cx-OVEN.w/2, ox1=cx+OVEN.w/2, y0=base+0.015, y1=y0+OVEN.h, zf=OVEN.d;
-  [ox0+0.04,ox1-0.06].forEach(x=> B(x,x+0.02,base,y0,0.04,0.06,PM.black));            // feet
-  B(ox0,ox1,y0,y1,0.01,zf,PM.black);
+  const cx=(x0+x1)/2, ox0=cx-OVEN.w/2, ox1=cx+OVEN.w/2, y0=base+0.015, y1=y0+OVEN.h, zb=OVEN.back, zf=zb+OVEN.d;
+  [ox0+0.04,ox1-0.06].forEach(x=> BA(x,x+0.02,base,y0,zb+0.03,zb+0.05,PM.black));            // feet
+  BA(ox0,ox1,y0,y1,zb,zf,PM.black);
   const glass=new THREE.MeshStandardMaterial({color:'#121416', roughness:.08, metalness:.3});
-  B(ox0+0.025,ox1-0.15,y0+0.04,y1-0.06,zf,zf+0.004,glass);
-  B(ox0+0.05,ox1-0.17,y1-0.045,y1-0.03,zf+0.004,zf+0.03,PM.steel||PM.black);           // handle
-  B(ox1-0.13,ox1-0.02,y0+0.02,y1-0.02,zf,zf+0.003,PM.graphite);                         // control panel
-  [0.25,0.5,0.75].forEach(k=>{ const kb=new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,0.02,20),PM.gap); kb.rotation.x=Math.PI/2; kb.position.set(ox1-0.075,y0+OVEN.h*k,zf+0.012); proj.add(kb); });
+  BA(ox0+0.025,ox1-0.15,y0+0.04,y1-0.06,zf,zf+0.004,glass);
+  BA(ox0+0.05,ox1-0.17,y1-0.045,y1-0.03,zf+0.004,zf+0.03,PM.steel||PM.black);           // handle
+  BA(ox1-0.13,ox1-0.02,y0+0.02,y1-0.02,zf,zf+0.003,PM.graphite);                         // control panel
+  [0.25,0.5,0.75].forEach(k=>{ const kb=new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,OVEN.knobs,20),PM.gap); kb.rotation.x=Math.PI/2; kb.position.set(ox1-0.075,y0+OVEN.h*k,zf+OVEN.knobs/2); APPL.add(kb); });
+}
+
+// wall outlets (4×2 plate 11,5 × 7,5 cm, 2P+T socket), drawn on the face of the wood panel.
+// o = {x0: left edge, y0: bottom edge, z: face of what it sits on, label}; measured as the
+// electrician places the box: floor → bottom of the plate, nearer side wall → nearer edge of the plate
+const OUT_W=0.115, OUT_H=0.075, OUT_Z=0.015;
+function outlet(o){
+  const z=o.z||OUT_Z, cx=o.x0+OUT_W/2, cy=o.y0+OUT_H/2;
+  B(o.x0,o.x0+OUT_W,o.y0,o.y0+OUT_H,z,z+0.007,PM.outlet);
+  const s=new THREE.Mesh(new THREE.CylinderGeometry(0.019,0.019,0.004,24),PM.gap); s.rotation.x=Math.PI/2; s.position.set(cx,cy,z+0.008); proj.add(s);
+}
+// freezer: low behind the freezer, near the fruteira side; same spot in both options
+const OUT_FZ={x0:1.05, y0:0.30, label:'freezer'};
+function outletDims(list){
+  DIMT=DG.outlet;
+  list.forEach(o=>{
+    const z=(o.z||OUT_Z)+0.01, x1=o.x0+OUT_W, left=o.x0<=WALL_W-x1, yl=o.y0+OUT_H+0.04;
+    if(left) dim([0,yl,z],[o.x0,yl,z],o.label+': '+cm(o.x0)+' da parede esquerda',[0,1,0],[0,0.07,0]);
+    else     dim([x1,yl,z],[WALL_W,yl,z],o.label+': '+cm(WALL_W-x1)+' da parede direita',[0,1,0],[0,0.07,0]);
+    const xe=left?o.x0:x1;
+    dim([xe,0,z],[xe,o.y0,z],cm(o.y0)+' do piso',[1,0,0],[left?-0.16:0.16,0,0]);
+  });
 }
 
 let DIMT=dims;   // dim() target group
@@ -499,19 +546,24 @@ const cm=v=> (Math.round(v*1000)/10).toString().replace('.',',')+' cm';
 function chainX(xs,y,z,off){ for(let i=0;i<xs.length-1;i++) dim([xs[i],y,z],[xs[i+1],y,z],cm(xs[i+1]-xs[i]),[0,1,0],[0,off||0.07,0]); }
 function chainY(ys,x,z,dx,est){ for(let i=0;i<ys.length-1;i++) dim([x,ys[i],z],[x,ys[i+1],z],cm(ys[i+1]-ys[i]),[1,0,0],[dx,0,0],est&&est[i]); }
 // common to both options: positions along the wall, heights on the freezer side, depths at the floor
-function commonDims(xa,towerD){
+// xe: right end of the projetado (XR with the tower, xa without it); towerD null when there is no tower
+function commonDims(xa,towerD,xe){
+  xe=xe||XR;
   const J=DOOR_X0-0.03;   // left edge of the 96 cm door's jamb
   // overall size + distance to every corner: left wall, door jamb / far wall, floor, ceiling
   DIMT=DG.size;
-  dim([XL,2.50,0.36],[XR,2.50,0.36],'projetado '+cm(XR-XL),[0,1,0],[0,0.07,0]);
+  dim([XL,2.50,0.36],[xe,2.50,0.36],'projetado '+cm(xe-XL),[0,1,0],[0,0.07,0]);
   dim([0,2.50,0.36],[XL,2.50,0.36],cm(XL)+' do canto',[0,1,0],[0,0.07,0]);
-  dim([XR,2.50,0.36],[J,2.50,0.36],cm(J-XR)+' até o batente',[0,1,0],[-0.32,0.14,0]);
-  dim([XR,2.36,0.36],[WALL_W,2.36,0.36],cm(WALL_W-XR)+' até a parede do fundo',[0,1,0],[0,-0.07,0]);
-  dim([XR+0.06,SUSP,0.36],[XR+0.06,2.40,0.36],'altura '+cm(2.40-SUSP),[1,0,0],[0.17,0,0]);
-  dim([XR+0.06,0,0.36],[XR+0.06,SUSP,0.36],cm(SUSP)+' do piso',[1,0,0],[0.2,0,0]);
-  dim([XR+0.06,2.40,0.36],[XR+0.06,H,0.36],cm(H-2.40)+' até o teto',[1,0,0],[0.22,0,0]);
+  dim([xe,2.50,0.36],[J,2.50,0.36],cm(J-xe)+' até o batente',[0,1,0],xe<XR?[0,0.07,0]:[-0.32,0.14,0]);
+  dim([xe,2.36,0.36],[WALL_W,2.36,0.36],cm(WALL_W-xe)+' até a parede do fundo',[0,1,0],[0,-0.07,0]);
+  if(towerD) dim([xe+0.06,SUSP,0.36],[xe+0.06,2.40,0.36],'altura '+cm(2.40-SUSP),[1,0,0],[0.17,0,0]);
+  // without the tower the floor/ceiling gaps go just inside the end, so they don't sit on the 'até o batente' label
+  const ex=towerD?xe+0.06:xe-0.06, sg=towerD?1:-1;
+  dim([ex,0,0.36],[ex,SUSP,0.36],cm(SUSP)+' do piso',[1,0,0],[0.2*sg,0,0]);
+  dim([ex,2.40,0.36],[ex,H,0.36],cm(H-2.40)+' até o teto',[1,0,0],[0.22*sg,towerD?0:-0.11,0]);
   // module widths
-  DIMT=DG.mod; chainX([XL,XF,xa,XR],2.44,0.36,-0.06);
+  // at the front edge of the counter top, so each width sits on its own module; the top keeps only the door widths
+  DIMT=DG.mod; chainX(towerD?[XL,XF,xa,XR]:[XL,XF,xa],TOP-0.015,0.45,-0.06);
   // heights inside: freezer + lid, uppers
   DIMT=DG.height;
   chainY([0,FZ.h,FZ.h+FZ.lid,1.50],XL+0.04,0.56,0.12,[false,true,true]);
@@ -519,7 +571,7 @@ function commonDims(xa,towerD){
   // depths + walkway
   DIMT=DG.depth;
   dim([xa-0.12,0.02,0],[xa-0.12,0.02,0.42],'42 cm',[1,0,0],[0.1,0.06,0.05]);
-  dim([XR-0.12,0.02,0],[XR-0.12,0.02,towerD],cm(towerD),[1,0,0],[0.1,0.06,0.05]);
+  if(towerD) dim([XR-0.12,0.02,0],[XR-0.12,0.02,towerD],cm(towerD),[1,0,0],[0.1,0.06,0.05]);
   dim([XL+0.10,2.38,0],[XL+0.10,2.38,0.35],'35 cm',[1,0,0],[0.1,-0.06,0]);
   const zf=FZ.back+FZ.d;
   dim([(XL+XF)/2,0.03,zf],[(XL+XF)/2,0.03,CORR],'passagem '+cm(CORR-zf),[1,0,0],[0.18,0.07,0]);
@@ -529,20 +581,21 @@ const OPTIONS = {
   none: {name:'Sem projetado', sheet:[], build(){}, dims(){}},
 
   aramada: {
-    name:'Fruteira aramada + torre + forno',
-    sheet:['Largura 204 cm, de 62 cm a 2,66 m','Fruteira 70 cm: 3 gavetas aramadas sem frente, 40 cm de profundidade, tampo freijó (42 cm) a 95 cm',
-                '<span class="est">Forno elétrico de bancada fixo sobre a fruteira: ~55 L × 42 P × 34 A cm (classe 45 L), confirme o modelo</span>',
-                '<span class="est">Folga do forno até o aéreo: ~20 cm; veja no manual a folga mínima de ventilação</span>',
-                'Tomada para o forno atrás da fruteira, acima do tampo, em circuito próprio','Torre de limpeza 69 cm, 30 cm de profundidade, suspensa de 15 cm a 2,40 m, 1 prateleira a 1,90 m (vassouras embaixo, produtos em cima)','Painel freijó de 95 cm a 1,50 m com fita LED embaixo do aéreo','Aéreo cinza 135 × 90 cm, 35 cm de profundidade, 2 portas de 67,5 cm, 2 prateleiras (a 1,80 m e 2,10 m), puxadores embaixo das portas','Cinza Cristal + freijó, puxadores pretos','Passagem: 48 cm no freezer, 62 cm na fruteira, 72 cm na torre',
+    name:'Fruteira + torre + forno',
+    sheet:['Largura 204 cm, de 62 cm a 2,66 m','Fruteira 70 cm em MDF branco: 3 gavetas com frente de vidro e fundo ripado, corrediça telescópica, 40 cm de profundidade (41,8 com as frentes), tampo freijó (42 cm) a 95 cm',
+                'Forno elétrico de bancada sobre a fruteira: 48 L × 36 A × 33 P cm, mais 3 cm dos botões (36 cm no total)','Forno no tampo: 3,5 cm livres atrás até o painel, 1 cm do botão até a frente do tampo, 11 cm de cada lado',
+                '<span class="est">Folga do forno até o aéreo: 17,5 cm; veja no manual a folga mínima de ventilação</span>',
+                '<b>Tomadas</b> (placa 4×2 de 11,5 × 7,5 cm deitada; do piso até a base da placa, da parede lateral até a borda da placa):','Forno: 1,37 m do piso, 175 cm da parede esquerda (borda esquerda): 4,5 cm acima do forno, 5,5 cm abaixo do aéreo, 10,5 cm antes da torre; 20 A, circuito próprio','Freezer: 30 cm do piso, 105 cm da parede esquerda (borda esquerda): atrás do freezer, 10,5 cm antes da fruteira; 10 A, circuito próprio','<span class="est">Atrás do freezer sobram ~3,5 cm até o painel: use plugue em L (90°)</span>','Torre de limpeza 69 cm, 30 cm de profundidade, suspensa de 15 cm a 2,40 m, 1 prateleira a 1,90 m (vassouras embaixo, produtos em cima)','Painel freijó até 1,50 m: atrás do freezer desde 15 cm do piso, sobre a fruteira desde o tampo (95 cm)','Reboco exposto (76 → 185 cm da parede esquerda, 1,37 → ~2,04 m do piso) fica todo coberto: painel freijó até 1,50 m, aéreo de 1,50 a 2,40 m, ambos de 62 a 197 cm','Aéreo cinza 135 × 90 cm, 35 cm de profundidade, 2 portas de 67,5 cm, 2 prateleiras (a 1,80 m e 2,10 m), puxadores embaixo das portas','Cinza Cristal + freijó, puxadores pretos','Passagem: 48 cm no freezer, 60 cm na fruteira, 72 cm na torre',
                 '<b>Distâncias na parede</b> (a partir da parede da porta de vidro):','0 → 62 cm: canto livre (passagem da porta de vidro)','62 → 127 cm: nicho do freezer (65 cm)','127 → 197 cm: fruteira (70 cm)','197 → 266 cm: torre (69 cm)','266 → 271 cm: folga de 5 cm até o batente da porta de 96 cm','Do fim do projetado à parede do fundo: 108 cm (porta + batentes)',
-                '<b>Alturas</b> (a partir do piso):','Móvel suspenso, sem rodapé: 15 cm livres do piso, com fita LED embaixo','Gavetas aramadas: 15 → 92 cm (3 cestos de ~25 cm)','Tampo freijó: 92 → 95 cm','Forno: 96,5 → 130,5 cm, 7,5 cm de cada lado no tampo','Freezer: 0 → 85 cm; tampa aberta até ~1,30 m','Painel freijó: 95 → 150 cm','Aéreo: 150 → 240 cm; do aéreo ao teto: 33 cm','Torre: 15 → 240 cm; da torre ao teto: 33 cm'],
+                '<b>Alturas</b> (a partir do piso):','Móvel suspenso, sem rodapé: 15 cm livres do piso','Gavetas: 15 → 92 cm, 3 frentes de 25,4 cm (faixa de MDF de 11 cm + vidro até 23 cm, montantes de 5 cm nas laterais)','Tampo freijó: 92 → 95 cm','Forno: 96,5 → 132,5 cm, 11 cm de cada lado no tampo','Freezer: 0 → 85 cm; tampa aberta até ~1,30 m','Painel freijó: 15 → 150 cm atrás do freezer; 95 → 150 cm sobre a fruteira','Aéreo: 150 → 240 cm; do aéreo ao teto: 33 cm','Torre: 15 → 240 cm; da torre ao teto: 33 cm'],
     build(){
       const xa=1.97; freezer();
-      plinth(XF,xa,0.40); wireFruteira(XF,xa,SUSP,TOP-0.03,0.40,3,PM.gray); top(XF,xa,0.42,PM.freijo);
-      plinth(xa,XR,0.30); cab(xa,XR,SUSP,2.40,0.30,PM.gray,{cols:2,pull:'v',shelves:[1.90],divide:false});
+      drawerFruteira(XF,xa,SUSP,TOP-0.03,0.40); top(XF,xa,0.42,PM.freijo);
+      cab(xa,XR,SUSP,2.40,0.30,PM.gray,{cols:2,pull:'v',shelves:[1.90],divide:false});
       woodPanel(xa);
-      cab(XL,xa,1.50,2.40,0.35,PM.gray,{cols:2,pullAt:'bottom',shelves:[1.80,2.10]}); ledUnder(XL,xa,1.50,0.35);
+      cab(XL,xa,1.50,2.40,0.35,PM.gray,{cols:2,pullAt:'bottom',shelves:[1.80,2.10]});
       oven(XF,xa);
+      outlet(OUT_FZ); outlet({x0:1.75,y0:1.37,label:'forno'});
     },
     dims(){
       const xa=1.97, ox=(XF+xa)/2-OVEN.w/2, oy=TOP+0.015;
@@ -551,34 +604,36 @@ const OPTIONS = {
       DIMT=DG.oven;
       chainX([XF,ox,ox+OVEN.w,xa],oy+OVEN.h+0.05,0.44,0.06);
       chainY([oy,oy+OVEN.h,1.50],xa-0.04,0.44,0.13,[true,true]);
+      outletDims([OUT_FZ,{x0:1.75,y0:1.37,label:'forno'}]);
       DIMT=DG.depth; dim([XR-0.25,0.03,0.30],[XR-0.25,0.03,CORR],'passagem '+cm(CORR-0.30),[1,0,0],[0.18,0.07,0]);
     }
   },
 
-  // ---- variants of the same format: freezer niche | wire-basket fruteira column | tall cabinet, oven, uppers ----
-  quente: {
-    name:'Torre quente com forno embutido',
-    sheet:['Largura 204 cm, de 62 cm a 2,66 m','Fruteira 70 cm com 3 gavetas aramadas, tampo freijó livre para apoio (cafeteira, fruteira de mesa)','Torre quente 69 cm, 45 cm de profundidade, suspensa a 15 cm do piso: portas embaixo, nicho do forno de 95 cm a 1,45 m, portas em cima até 2,40 m','<span class="est">Nicho do forno: 69 × 50 cm, deixa ~5 cm de folga em cima e ~7 cm de cada lado</span>','Forno na altura dos olhos, sem abaixar e sem ficar embaixo do aéreo','Aéreo cinza 135 × 90 cm sobre o freezer e a fruteira, 2 portas de 67,5 cm, 2 prateleiras (a 1,80 m e 2,10 m), puxadores embaixo das portas','Torre: 1 prateleira a 1,92 m na parte de cima','Passagem: 48 cm no freezer, 62 cm na fruteira, 57 cm na torre',
-                '<b>Distâncias na parede</b> (a partir da parede da porta de vidro):','0 → 62 cm: canto livre (passagem da porta de vidro)','62 → 127 cm: nicho do freezer (65 cm)','127 → 197 cm: fruteira (70 cm)','197 → 266 cm: torre quente (69 cm)','266 → 271 cm: folga de 5 cm até o batente da porta de 96 cm','Do fim do projetado à parede do fundo: 108 cm',
-                '<b>Alturas</b> (a partir do piso):','Móvel suspenso, sem rodapé: 15 cm livres do piso, com fita LED embaixo','Gavetas aramadas: 15 → 92 cm; tampo: 92 → 95 cm','Torre: portas 15 → 95 cm, nicho do forno 95 → 145 cm, portas 145 → 240 cm','Forno: 96,8 → 130,8 cm; ~12 cm livres em cima, 7 cm de cada lado','Freezer: 0 → 85 cm; tampa aberta até ~1,30 m','Painel freijó: 95 → 150 cm; aéreo 150 → 240 cm','Do aéreo e da torre ao teto: 33 cm'],
+  // ---- same as option 1 without the cleaning tower: the 69 cm next to the 96 cm door stays open wall ----
+  semTorre: {
+    name:'Fruteira + forno, sem torre',
+    sheet:['Largura 135 cm, de 62 cm a 1,97 m','Fruteira 70 cm em MDF branco: 3 gavetas com frente de vidro e fundo ripado, corrediça telescópica, 40 cm de profundidade (41,8 com as frentes), tampo freijó (42 cm) a 95 cm',
+                'Forno elétrico de bancada sobre a fruteira: 48 L × 36 A × 33 P cm, mais 3 cm dos botões (36 cm no total)','Forno no tampo: 3,5 cm livres atrás até o painel, 1 cm do botão até a frente do tampo, 11 cm de cada lado',
+                '<span class="est">Folga do forno até o aéreo: 17,5 cm; veja no manual a folga mínima de ventilação</span>',
+                '<b>Tomadas</b> (placa 4×2 de 11,5 × 7,5 cm deitada; do piso até a base da placa, da parede lateral até a borda da placa):','Forno: 1,37 m do piso, 175 cm da parede esquerda (borda esquerda): 4,5 cm acima do forno, 5,5 cm abaixo do aéreo, 10,5 cm antes do fim do móvel; 20 A, circuito próprio','Freezer: 30 cm do piso, 105 cm da parede esquerda (borda esquerda): atrás do freezer, 10,5 cm antes da fruteira; 10 A, circuito próprio','<span class="est">Atrás do freezer sobram ~3,5 cm até o painel: use plugue em L (90°)</span>','Sem torre: parede livre de 1,97 m até o batente da porta de 96 cm (74 cm)','Painel freijó até 1,50 m: atrás do freezer desde 15 cm do piso, sobre a fruteira desde o tampo (95 cm)','Reboco exposto (76 → 185 cm da parede esquerda, 1,37 → ~2,04 m do piso) fica todo coberto: painel freijó até 1,50 m, aéreo de 1,50 a 2,40 m, ambos de 62 a 197 cm','Aéreo cinza 135 × 90 cm, 35 cm de profundidade, 2 portas de 67,5 cm, 2 prateleiras (a 1,80 m e 2,10 m), puxadores embaixo das portas','Cinza Cristal + freijó, puxadores pretos','Passagem: 48 cm no freezer, 60 cm na fruteira, 102 cm no trecho sem torre',
+                '<b>Distâncias na parede</b> (a partir da parede da porta de vidro):','0 → 62 cm: canto livre (passagem da porta de vidro)','62 → 127 cm: nicho do freezer (65 cm)','127 → 197 cm: fruteira (70 cm)','197 → 271 cm: parede livre (74 cm) até o batente da porta de 96 cm','Do fim do projetado à parede do fundo: 177 cm',
+                '<b>Alturas</b> (a partir do piso):','Móvel suspenso, sem rodapé: 15 cm livres do piso','Gavetas: 15 → 92 cm, 3 frentes de 25,4 cm (faixa de MDF de 11 cm + vidro até 23 cm, montantes de 5 cm nas laterais)','Tampo freijó: 92 → 95 cm','Forno: 96,5 → 132,5 cm, 11 cm de cada lado no tampo','Freezer: 0 → 85 cm; tampa aberta até ~1,30 m','Painel freijó: 15 → 150 cm atrás do freezer; 95 → 150 cm sobre a fruteira','Aéreo: 150 → 240 cm; do aéreo ao teto: 33 cm'],
     build(){
-      const xa=1.97, td=0.45; freezer();
-      plinth(XF,xa,0.40); wireFruteira(XF,xa,SUSP,TOP-0.03,0.40,3,PM.gray); top(XF,xa,0.42,PM.freijo);
-      plinth(xa,XR,td); cab(xa,XR,SUSP,TOP,td,PM.gray,{cols:2});
-      const t=0.018; B(xa,xa+t,TOP,1.45,0,td,PM.gray); B(XR-t,XR,TOP,1.45,0,td,PM.gray); B(xa,XR,TOP,TOP+t,0,td,PM.freijo); B(xa,XR,1.45-t,1.45,0,td,PM.gray); B(xa,XR,TOP,1.45,0,0.01,PM.freijo);
-      cab(xa,XR,1.45,2.40,td,PM.gray,{cols:2,pull:'v',shelves:[1.92],divide:false});
+      const xa=1.97; freezer();
+      drawerFruteira(XF,xa,SUSP,TOP-0.03,0.40); top(XF,xa,0.42,PM.freijo);
       woodPanel(xa);
-      cab(XL,xa,1.50,2.40,0.35,PM.gray,{cols:2,pullAt:'bottom',shelves:[1.80,2.10]}); ledUnder(XL,xa,1.50,0.35);
-      oven(xa,XR,TOP+t-0.015);
+      cab(XL,xa,1.50,2.40,0.35,PM.gray,{cols:2,pullAt:'bottom',shelves:[1.80,2.10]});
+      oven(XF,xa);
+      outlet(OUT_FZ); outlet({x0:1.75,y0:1.37,label:'forno'});
     },
     dims(){
-      const xa=1.97, t=0.018, oy=TOP+t, ox=(xa+XR)/2-OVEN.w/2;
-      commonDims(xa,0.45);
-      DIMT=DG.height; chainY([0,SUSP,TOP,1.50],XF+0.03,0.44,-0.12); chainY([SUSP,TOP,1.45,2.40],xa+0.04,0.46,-0.13);
+      const xa=1.97, ox=(XF+xa)/2-OVEN.w/2, oy=TOP+0.015;
+      commonDims(xa,null,xa);
+      DIMT=DG.height; chainY([0,SUSP,TOP,1.50],XF+0.03,0.44,-0.21);
       DIMT=DG.oven;
-      chainY([oy,oy+OVEN.h,1.45-t],xa+0.03,0.47,0.12,[true,true]);
-      chainX([xa,ox,ox+OVEN.w,XR],1.45+0.04,0.47,0.06);
-      DIMT=DG.depth; dim([XR-0.25,0.03,0.45],[XR-0.25,0.03,CORR],'passagem '+cm(CORR-0.45),[1,0,0],[0.18,0.07,0]);
+      chainX([XF,ox,ox+OVEN.w,xa],oy+OVEN.h+0.05,0.44,0.06);
+      chainY([oy,oy+OVEN.h,1.50],xa-0.04,0.44,0.13,[true,true]);
+      outletDims([OUT_FZ,{x0:1.75,y0:1.37,label:'forno'}]);
     }
   },
 
@@ -590,9 +645,9 @@ let currentProj='aramada', fontsOk=false;
 function cabDims(){
   CABS.forEach(c=>{
     const xs=[]; for(let i=0;i<=c.cols;i++) xs.push(c.x0+(c.x1-c.x0)*i/c.cols);
-    const tall=(c.y1-c.y0)>1.2, y=c.y0>1.3 ? c.y0-0.05 : (tall ? c.y0+(c.y1-c.y0)*0.62 : c.y0+(c.y1-c.y0)*0.8);
+    const tall=(c.y1-c.y0)>1.2, y=c.y0>1.3 ? c.y0+0.12 : (tall ? c.y0+(c.y1-c.y0)*0.62 : c.y0+(c.y1-c.y0)*0.45);
     DIMT=DG.doors;
-    for(let i=0;i<c.cols;i++) dim([xs[i]+0.004,y,c.d+0.01],[xs[i+1]-0.004,y,c.d+0.01],'porta '+cm(xs[i+1]-xs[i]),[0,1,0],[0,c.y0>1.3?-0.06:0.06,0]);
+    for(let i=0;i<c.cols;i++) dim([xs[i]+0.004,y,c.d+0.01],[xs[i+1]-0.004,y,c.d+0.01],'porta '+cm(xs[i+1]-xs[i]),[0,1,0],[0,0.06,0]);
     if(!(c.y0<=SUSP+0.001 && c.y1>=2.399)) dim([c.x1-0.04,c.y0,c.d+0.01],[c.x1-0.04,c.y1,c.d+0.01],cm(c.y1-c.y0),[1,0,0],[-0.09,0,0]);   // full-height ones already show 'altura'
     DIMT=DG.inside;
     const ys=[c.y0+c.t]; c.shelves.forEach(v=> ys.push(v-c.t/2, v+c.t/2)); ys.push(c.y1-c.t);
@@ -602,22 +657,21 @@ function cabDims(){
       dim([a,yi,c.d*0.6],[b,yi,c.d*0.6],cm(b-a),[0,1,0],[0,0.05,0]); }
   });
 }
-// freijó back panel between the top and the uppers; with 'Painel amadeirado completo' it also
-// runs down behind the freezer to the 15 cm line of the wall-hung units, so the wood fills the whole middle of the wall
+// freijó back panel up to the uppers: behind the freezer it runs down to the 15 cm line of the
+// wall-hung units, above the fruteira it starts at the top, so the wood fills the whole middle of the wall
 function woodPanel(xa){
-  if(document.getElementById('wood').checked) B(XL,XF,SUSP,1.50,0,0.015,PM.freijo), B(XF,xa,TOP,1.50,0,0.015,PM.freijo);
-  else B(XL,xa,TOP,1.50,0,0.015,PM.freijo);
+  B(XL,XF,SUSP,1.50,0,0.015,PM.freijo); B(XF,xa,TOP,1.50,0,0.015,PM.freijo);
 }
 function buildProj(key){
   currentProj=key; const o=OPTIONS[key];
   clearGroup(proj);
   CABS=[]; DOORS=new THREE.Group(); proj.add(DOORS); DOORS.visible=!document.getElementById('open').checked;
+  APPL=new THREE.Group(); proj.add(APPL); APPL.visible=!document.getElementById('appl').checked;
   o.build();
   Object.values(DG).forEach(clearGroup);
   if(fontsOk){ o.dims(); cabDims(); DIMT=dims; }
   DG.inside.visible=document.getElementById('open').checked;
   hook.visible = key==='none';
-  patchDims.visible = key==='none' && document.getElementById('dRoom').checked;
   document.getElementById('projSheet').innerHTML = o.sheet.length
     ? o.sheet.map(t=>'<div>'+t+'</div>').join('') + '<div>Freezer Midea MDRC151FZD013: 54,5 L × 49,5 P × 85 A cm, tampa abre para cima</div>'
     : '<div>Parede como está hoje</div>';
@@ -635,27 +689,35 @@ function buildDims(){
   dim([DOOR_X0,DOOR_H+0.12,z],[DOOR_X1,DOOR_H+0.12,z],'96 cm',[0,1,0],[0,0.07,0]);
   // estimated
   DIMT=patchDims;
-  dim([PATCH.x0,PATCH.y1+0.08,z],[PATCH.x1,PATCH.y1+0.08,z],'~128 cm',[0,1,0],[0,0.07,0],true);
-  dim([PATCH.x1+0.08,PATCH.y0,z],[PATCH.x1+0.08,PATCH.y1,z],'~81 cm',[1,0,0],[0.15,0,0],true);
-  dim([PATCH.x0+0.15,0,z],[PATCH.x0+0.15,PATCH.y0,z],'~1,23 m',[1,0,0],[0.17,0,0],true);
+  // exposed render: measured left gap, width and base; the top is an estimate. Shown over the projetado too,
+  // since the cabinets hide the patch
+  const pm=(PATCH.x0+PATCH.x1)/2, py=PATCH.y0+0.48;
+  // outline drawn over everything, so the patch shows through the projetado
+  const PI=inkMat('#6b6b66'), c=[[PATCH.x0,PATCH.y0],[PATCH.x1,PATCH.y0],[PATCH.x1,PATCH.y1],[PATCH.x0,PATCH.y1]];
+  c.forEach((p,i)=>{ const q=c[(i+1)%4]; patchDims.add(rod(new THREE.Vector3(p[0],p[1],z),new THREE.Vector3(q[0],q[1],z),0.006,PI)); });
+  dim([0,py,z],[PATCH.x0,py,z],'reboco: '+cm(PATCH.x0)+' da parede esquerda',[0,1,0],[0,0.07,0]);
+  dim([PATCH.x0,PATCH.y1+0.06,z],[PATCH.x1,PATCH.y1+0.06,z],'reboco '+cm(PATCH.x1-PATCH.x0),[0,1,0],[0,0.07,0]);
+  dim([pm,0,z],[pm,PATCH.y0,z],'reboco: '+cm(PATCH.y0)+' do piso',[1,0,0],[0.2,0,0]);
+  dim([PATCH.x0+0.06,PATCH.y0,z],[PATCH.x0+0.06,PATCH.y1,z],'~'+cm(PATCH.y1-PATCH.y0),[1,0,0],[0.13,0.14,0],true);
   DIMT=dims;
   dim([0.03,DOOR_H+0.06,GLASS_Z0],[0.03,DOOR_H+0.06,GLASS_Z1],'porta ~80 cm',[0,1,0],[0.02,0.07,0],true);
 }
 const fontReady = (document.fonts && document.fonts.load) ? Promise.race([document.fonts.load('700 44px Kalam'), new Promise(r=>setTimeout(r,1500))]) : Promise.resolve();
 fontReady.catch(()=>{}).then(()=>{ buildDims(); fontsOk=true; buildProj(currentProj); });
-document.getElementById('wood').addEventListener('change', ()=> buildProj(currentProj));
 document.getElementById('open').addEventListener('change', e=> { if(DOORS) DOORS.visible=!e.target.checked; DG.inside.visible=e.target.checked; });
-const DTOG={dSize:'size',dMod:'mod',dDoors:'doors',dHeight:'height',dOven:'oven',dDepth:'depth'};
+document.getElementById('appl').addEventListener('change', e=> { if(APPL) APPL.visible=!e.target.checked; });
+const DTOG={dSize:'size',dMod:'mod',dDoors:'doors',dHeight:'height',dOven:'oven',dDepth:'depth',dOutlet:'outlet'};
 function applyDimToggles(){
   Object.keys(DTOG).forEach(id=> DG[DTOG[id]].visible=document.getElementById(id).checked);
   DG.inside.visible=document.getElementById('open').checked;
   const room=document.getElementById('dRoom').checked;
-  dims.visible=room; patchDims.visible=room && currentProj==='none';
+  dims.visible=room; patchDims.visible=document.getElementById('dPatch').checked;
 }
-Object.keys(DTOG).concat(['dRoom']).forEach(id=> document.getElementById(id).addEventListener('change', applyDimToggles));
+Object.keys(DTOG).concat(['dRoom','dPatch']).forEach(id=> document.getElementById(id).addEventListener('change', applyDimToggles));
 applyDimToggles();
-if(new URLSearchParams(location.search).get('wood')) document.getElementById('wood').checked=true;
 if(new URLSearchParams(location.search).get('open')) document.getElementById('open').checked=true;
+if(new URLSearchParams(location.search).get('appl')) document.getElementById('appl').checked=true;
+if(new URLSearchParams(location.search).get('focus')) document.getElementById('focus').checked=true;
 const pq=new URLSearchParams(location.search).get('proj');
 buildProj(OPTIONS[pq]?pq:currentProj);
 (function(){
@@ -694,12 +756,15 @@ function viewPose(name){
   const t=new THREE.Vector3(...v.target); return {pos:t.clone().addScaledVector(d,dist), target:t};
 }
 let currentView='front';
+// 'Só o projetado' keeps only the main wall (with its door), the floor and the projetado
+const OTHERS=[leftWall, farWall, kitWall, drain];
 function applyHide(name){
   currentView=name;
-  const optOn=document.getElementById('opp').checked;
+  const focus=document.getElementById('focus').checked, optOn=!focus;
   Object.keys(GROUPS).forEach(k=>{ GROUPS[k].visible = VIEWS[name].hide.indexOf(k)<0 && optOn; });
+  OTHERS.forEach(g=> g.visible=!focus);
 }
-document.getElementById('opp').addEventListener('change', ()=> applyHide(currentView));
+document.getElementById('focus').addEventListener('change', ()=> applyHide(currentView));
 function goTo(name, instant){
   applyHide(name);
   const p=viewPose(name);
@@ -709,7 +774,7 @@ function goTo(name, instant){
 controls.addEventListener('start', ()=> { tween=null; });
 // when the user orbits freely, bring back anything hidden that is now behind the camera
 controls.addEventListener('end', function(){
-  furn.visible = document.getElementById('opp').checked;
+  furn.visible = !document.getElementById('focus').checked;
 });
 const wrap=document.querySelector('[data-group="view"]');
 wrap.addEventListener('click', function(e){

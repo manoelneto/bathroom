@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Área de serviço: desenhos para o marceneiro</title>
+<style>
+  body{margin:0;background:#e6e8e8;font-family:Arial,Helvetica,sans-serif;color:#111}
+  .bar{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #ccc;padding:10px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .bar h1{font-size:16px;margin:0 12px 0 0;font-weight:600}
+  button{font:inherit;font-size:13px;padding:6px 12px;border:1px solid #9aa;border-radius:6px;background:#f6f8f7;cursor:pointer}
+  button:hover{background:#e9efed}
+  .sheet{margin:20px auto;width:min(1100px,96vw);background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.2)}
+  .sheet svg{display:block;width:100%;height:auto}
+  body.solo{background:#fff} body.solo .bar{display:none} body.solo .sheet{margin:0;width:1100px;box-shadow:none}
+</style>
+</head>
+<body>
+<div class="bar"><h1>Área de serviço: desenhos para o marceneiro</h1><span id="btns"></span></div>
+<div id="sheets"></div>
+<script>
+"use strict";
+/* All measures in cm. Local axes per piece: x = width (left to right), y = height (up), z = depth (0 = wall, grows toward the room).
+   Values match area-de-servico.html. Wall positions: x from the left wall (the one with the glass door), y from the floor. */
+const RED='#d10000', NS='http://www.w3.org/2000/svg';
+const DATE='Novembro - 2026';
+const INFO='Medidas tiradas do projeto 3D. Confira no local antes de cortar. Responsabilidade do executor de realizar os devidos ajustes.';
+
+function B(x0,x1,y0,y1,z0,z1,kind){ return {x0,x1,y0,y1,z0,z1,kind:kind||''}; }
+
+const PIECES=[
+  { id:'aereo', projeto:'Área de serviço / Aéreo',
+    nota:'2 PORTAS DE ABRIR, PUXADOR EMBAIXO',
+    extra:['Base a 150 cm do piso, topo a 240 cm. De 62 a 197 cm da parede esquerda.',
+           'MDF Cinza Cristal 18 mm, fundo 6 mm. Divisória no meio; em cada vão 2 prateleiras, a 30 e 60 cm da base.',
+           'Portas 67,2 × 89,7 (folga 1,5 mm). Puxadores pretos de 20 cm, 3,5 cm acima da base da porta.'],
+    cut:30,
+    boxes:[
+      B(1.8,133.2,1.8,88.2,0,0.6),
+      B(0,1.8,0,90,0,33.2), B(133.2,135,0,90,0,33.2),
+      B(1.8,133.2,0,1.8,0,33.2), B(1.8,133.2,88.2,90,0,33.2),
+      B(66.6,68.4,1.8,88.2,0.6,33.2),
+      B(1.8,66.6,29.1,30.9,0.6,32.2), B(68.4,133.2,29.1,30.9,0.6,32.2),
+      B(1.8,66.6,59.1,60.9,0.6,32.2), B(68.4,133.2,59.1,60.9,0.6,32.2),
+      B(0.15,67.35,0.15,89.85,33.2,35,'door'), B(67.65,134.85,0.15,89.85,33.2,35,'door'),
+      B(23.75,43.75,3.65,5.15,35,36.6,'pull'), B(91.25,111.25,3.65,5.15,35,36.6,'pull')
+    ],
+    dims:{
+      front:[ {a:[0,90],b:[135,90],off:-22,t:'135'}, {a:[0,0],b:[0,90],off:-24,t:'90'}, {a:[0.15,0],b:[67.35,0],off:28,t:'67,2'}, {a:[67.65,0],b:[134.85,0],off:28,t:'67,2'} ],
+      inner:[ {a:[0,90],b:[135,90],off:-22,t:'135'}, {a:[1.8,23.5],b:[66.6,23.5],off:0,t:'64,8'}, {a:[68.4,23.5],b:[133.2,23.5],off:0,t:'64,8'}, {a:[0,0],b:[0,90],off:-24,t:'90'},
+              {a:[10,1.8],b:[10,29.1],off:0,t:'27,3'}, {a:[10,30.9],b:[10,59.1],off:0,t:'28,2'}, {a:[10,60.9],b:[10,88.2],off:0,t:'27,3'} ],
+      side: [ {a:[0,90],b:[35,90],off:-20,t:'35'}, {a:[0,0],b:[33.2,0],off:18,t:'33,2'}, {a:[33.2,0],b:[35,0],off:18,t:'1,8',small:1}, {a:[0,0],b:[0,90],off:-24,t:'90'} ],
+      plan: [ {a:[0,0],b:[135,0],off:-22,t:'135'}, {a:[0,0],b:[0,-35],off:-22,t:'35'} ],
+      cut:  [ {a:[0,90],b:[33.2,90],off:-20,t:'33,2'}, {a:[0,0],b:[0.6,0],off:18,t:'0,6',small:1}, {a:[33.2,0],b:[33.2,90],off:26,t:'90'} ]
+    }},
+  { id:'fruteira', projeto:'Área de serviço / Fruteira + tampo', sideFrom:'left',
+    nota:'3 GAVETAS, FRENTE EM U COM VIDRO, FUNDO RIPADO',
+    extra:['Suspensa a 15 cm do piso, de 127 a 197 cm da parede esquerda. Caixa MDF branco 18 mm; lateral esquerda externa freijó; lateral direita e frentes Cinza Cristal.',
+           'Frentes 69,7 × 25,4 (folga 3 mm): faixa 12, montantes 5. Gavetas branco 15 mm 63,9 × 20 × 35, corrediça 35 cm. Vidro 4 mm 62,5 × 12 em rasgo nas laterais.',
+           '6 ripas 60,9 × 3 × 1,2 no fundo. Tampo freijó 70 × 42 × 3.'],
+    cut:30,
+    boxes:(function(){
+      const b=[ B(0,1.8,0,77,0,40,'wood'), B(68.2,70,0,77,0,40), B(1.8,68.2,0,1.8,0,40), B(1.8,68.2,75.2,77,0,40), B(1.8,68.2,1.8,75.2,0,1), B(0,70,77,80,0,42,'wood') ];
+      for(let i=0;i<3;i++){
+        const fy=0.1+i*25.7, by=fy+2;
+        b.push(B(3.07,4.57,by,by+20,5,40), B(65.43,66.93,by,by+20,5,40), B(4.57,65.43,by,by+20,5,6.5));
+        [7.5,13,18.5,24,29.5,35].forEach(z=> b.push(B(4.57,65.43,by,by+1.2,z,z+3)));
+        b.push(B(3.07,66.93,fy+10,fy+22,39.4,39.8,'glass'));
+        b.push(B(0.15,69.85,fy,fy+12,40,41.8,'door'), B(0.15,5.15,fy+12,fy+25.4,40,41.8,'door'), B(64.85,69.85,fy+12,fy+25.4,40,41.8,'door'));
+      }
+      return b;
+    })(),
+    dims:{
+      front:[ {a:[0,80],b:[70,80],off:-22,t:'70'}, {a:[0,0],b:[0,77],off:-24,t:'77'}, {a:[0,77],b:[0,80],off:-24,t:'3',small:1},
+              {a:[70,0.1],b:[70,25.5],off:22,t:'25,4'}, {a:[70,25.8],b:[70,51.2],off:22,t:'25,4'}, {a:[70,51.5],b:[70,76.9],off:22,t:'25,4'},
+              {a:[0.15,0],b:[69.85,0],off:18,t:'69,7'}, {a:[40,51.5],b:[40,63.5],off:0,t:'12'}, {a:[0.15,72],b:[5.15,72],off:0,t:'5',small:1} ],
+      inner:[ {a:[0,80],b:[70,80],off:-22,t:'70'}, {a:[0,0],b:[0,77],off:-24,t:'77'},
+              {a:[1.8,24],b:[68.2,24],off:0,t:'66,4'}, {a:[3.07,50],b:[66.93,50],off:0,t:'63,9'},
+              {a:[55,53.5],b:[55,73.5],off:0,t:'20'}, {a:[20,61.5],b:[20,73.5],off:0,t:'vidro 12'} ],
+      side: [ {a:[0,80],b:[42,80],off:-20,t:'42'}, {a:[0,0],b:[40,0],off:18,t:'40'}, {a:[40,0],b:[41.8,0],off:18,t:'1,8',small:1}, {a:[0,0],b:[0,80],off:-24,t:'80'} ],
+      plan: [ {a:[0,0],b:[70,0],off:-22,t:'70'}, {a:[0,0],b:[0,-42],off:-22,t:'42'} ],
+      cut:  [ {a:[5,0],b:[40,0],off:18,t:'gaveta 35'}, {a:[42,0],b:[42,80],off:24,t:'80'} ]
+    }},
+  { id:'painel', projeto:'Área de serviço / Painel freijó',
+    nota:'PAINEL EM L, 2 PEÇAS, RECORTES PARA TOMADA',
+    extra:['Chapa freijó 15 mm fixa na parede. Peça A 65 × 135: atrás do freezer, de 62 a 127 cm da parede esquerda, de 15 a 150 cm do piso.',
+           'Peça B 70 × 55: sobre o tampo da fruteira, de 127 a 197 cm, de 95 a 150 cm do piso. Cobre o reboco exposto junto com o aéreo.',
+           'Recortes 10,5 × 5,5 centrados nas caixas 4×2 das tomadas (freezer e forno); usar prolongador na caixa para a placa ficar rente ao painel.'],
+    boxes:[
+      B(0,65,0,135,0,1.5,'wood'), B(65,135,80,135,0,1.5,'wood'),
+      B(43.5,54,16,21.5,0,1.5,'hole'), B(113.5,124,123,128.5,0,1.5,'hole')
+    ],
+    dims:{
+      front:[ {a:[0,135],b:[135,135],off:-22,t:'135'}, {a:[0,0],b:[65,0],off:18,t:'65'}, {a:[65,80],b:[135,80],off:18,t:'70'},
+              {a:[0,0],b:[0,135],off:-24,t:'135'}, {a:[135,80],b:[135,135],off:22,t:'55'},
+              {a:[0,16],b:[43.5,16],off:0,t:'43,5'}, {a:[58,0],b:[58,16],off:0,t:'16'},
+              {a:[65,123],b:[113.5,123],off:0,t:'48,5'}, {a:[128,80],b:[128,123],off:0,t:'43'} ],
+      side: [ {a:[0,135],b:[1.5,135],off:-20,t:'1,5',small:1}, {a:[0,0],b:[0,135],off:-24,t:'135'} ],
+      plan: [ {a:[0,0],b:[135,0],off:-22,t:'135'} ]
+    }}
+];
+/* ---------- svg helpers ---------- */
+function el(tag,attrs,parent,text){ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(text!=null) e.textContent=text; if(parent) parent.appendChild(e); return e; }
+function txt(p,x,y,s,size,opt){ opt=opt||{}; return el('text',Object.assign({x,y,'font-size':size,'font-family':'Arial, Helvetica, sans-serif','text-anchor':opt.anchor||'start',fill:opt.fill||'#111'},opt.rot?{transform:`rotate(${opt.rot} ${x} ${y})`}:{}),p,s); }
+
+/* region rectangles on the sheet (px), same layout as the reference */
+const REG={
+  plan:{x:110,y:85,w:370,h:120,label:'Planta Baixa'},
+  side:{x:600,y:80,w:110,h:190,label:'Vista Lateral'},
+  cut:{x:845,y:80,w:110,h:190,label:'Corte Lateral'},
+  front:{x:115,y:340,w:280,h:215,label:'Vista Frontal'},
+  inner:{x:490,y:340,w:280,h:215,label:'Vista Frontal Interna'},
+  persp:{x:835,y:350,w:180,h:190,label:'Perspectiva'}
+};
+
+/* project a box onto a view: returns rect in (u,v) plus a depth key (bigger = nearer the viewer) */
+const VIEWS={
+  front:b=>({u0:b.x0,u1:b.x1,v0:b.y0,v1:b.y1,d:b.z1}),
+  inner:b=>({u0:b.x0,u1:b.x1,v0:b.y0,v1:b.y1,d:b.z1}),
+  side: b=>({u0:b.z0,u1:b.z1,v0:b.y0,v1:b.y1,d:b.x1}),
+  cut:  b=>({u0:b.z0,u1:b.z1,v0:b.y0,v1:b.y1,d:b.x1}),
+  plan: b=>({u0:b.x0,u1:b.x1,v0:-b.z1,v1:-b.z0,d:b.y1})
+};
+
+function drawSheet(piece){
+  const svg=el('svg',{xmlns:NS,viewBox:'0 0 1100 778',width:1100,height:778});
+  el('rect',{x:0,y:0,width:1100,height:778,fill:'#fff'},svg);
+  const defs=el('defs',{},svg);
+  const pat=el('pattern',{id:'hatch-'+piece.id,width:5,height:5,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},defs);
+  el('rect',{width:5,height:5,fill:'#e4e4e4'},pat); el('line',{x1:0,y1:0,x2:0,y2:5,stroke:'#777','stroke-width':.8},pat);
+  el('rect',{x:48,y:40,width:1007,height:686,fill:'none',stroke:'#111','stroke-width':1.2},svg);
+
+  const views={front:1,side:1,plan:1};
+  if(piece.dims.inner) views.inner=1;
+  if(piece.dims.cut) views.cut=1;
+  const boxesFor=v=> piece.boxes.filter(b=> v==='inner' ? !/door|knob|pull/.test(b.kind) : (b.kind!=='hole' || v==='front'));
+
+  // side view from the left: seen from the left the wall is on the left and the fronts on the right; nearest = smallest x
+  const left=piece.sideFrom==='left';
+  const proj=v=> (v==='side' && left) ? (b=>({u0:b.z0,u1:b.z1,v0:b.y0,v1:b.y1,d:-b.x0})) : VIEWS[v];
+  // one scale for the whole sheet
+  let s=Infinity; const ext={};
+  for(const v in views){
+    const P=proj(v), rs=boxesFor(v).map(P);
+    const e={u0:Math.min(...rs.map(r=>r.u0)),u1:Math.max(...rs.map(r=>r.u1)),v0:Math.min(...rs.map(r=>r.v0)),v1:Math.max(...rs.map(r=>r.v1))};
+    ext[v]=e; const R=REG[v];
+    s=Math.min(s,R.w/(e.u1-e.u0),R.h/(e.v1-e.v0));
+  }
+  s=Math.min(s,9);
+
+  for(const v in views){
+    const R=REG[v], e=ext[v], g=el('g',{},svg);
+    const ox=R.x+(R.w-(e.u1-e.u0)*s)/2, oy=R.y+(R.h-(e.v1-e.v0)*s)/2;
+    const X=u=>ox+(u-e.u0)*s, Y=w=>oy+(e.v1-w)*s;
+    const P=proj(v); let list=boxesFor(v).map(b=>Object.assign(P(b),{b}));
+    if(v==='cut') list=list.filter(r=>r.b.x0<piece.cut).map(r=>Object.assign(r,{isCut:r.b.x1>piece.cut}));
+    list.sort((a,b)=> (a.isCut?1:0)-(b.isCut?1:0) || a.d-b.d);
+    list.forEach(r=>{
+      const k=r.b.kind;
+      if(k==='knob' && (v==='front')){ el('circle',{cx:X((r.u0+r.u1)/2),cy:Y((r.v0+r.v1)/2),r:(r.u1-r.u0)*s/2,fill:'#fff',stroke:'#111','stroke-width':1},g); return; }
+      el('rect',{x:X(r.u0),y:Y(r.v1),width:(r.u1-r.u0)*s,height:(r.v1-r.v0)*s,fill:r.isCut?`url(#hatch-${piece.id})`:'#fff',stroke:'#111','stroke-width':1},g);
+      if(k==='pull'){ el('rect',{x:X(r.u0),y:Y(r.v1),width:(r.u1-r.u0)*s,height:Math.max(1.5,(r.v1-r.v0)*s),fill:'#111'},g); return; }
+      if(k==='hole'){ el('rect',{x:X(r.u0),y:Y(r.v1),width:(r.u1-r.u0)*s,height:(r.v1-r.v0)*s,fill:'#fff',stroke:'#111','stroke-width':1,'stroke-dasharray':'3 2'},g); return; }
+      if(k==='glass'){ el('rect',{x:X(r.u0),y:Y(r.v1),width:(r.u1-r.u0)*s,height:Math.max(1,(r.v1-r.v0)*s),fill:'#e3f1ed',stroke:'#6fa596','stroke-width':.8},g); return; }
+      if(k==='basket'){ el('rect',{x:X(r.u0),y:Y(r.v1),width:(r.u1-r.u0)*s,height:(r.v1-r.v0)*s,fill:'none',stroke:'#555','stroke-width':.8,'stroke-dasharray':'2 2'},g); return; }
+      if(k==='wood'){ el('rect',{x:X(r.u0),y:Y(r.v1),width:(r.u1-r.u0)*s,height:(r.v1-r.v0)*s,fill:'#f3e6d4',stroke:'#111','stroke-width':1},g); return; }
+      if(v==='front' && /mirror|frame/.test(k)){
+        const ins=1.2*s;
+        el('rect',{x:X(r.u0)+ins,y:Y(r.v1)+ins,width:(r.u1-r.u0)*s-2*ins,height:(r.v1-r.v0)*s-2*ins,fill:'none',stroke:'#111','stroke-width':.6},g);
+        if(/mirror/.test(k)) txt(g,X((r.u0+r.u1)/2),Y(r.v1)+((r.v1-r.v0)*s)*0.42,'ESPELHO',10,{anchor:'middle'});
+      }
+    });
+    (piece.dims[v]||[]).forEach(d=> dim(g,X,Y,d));
+    const below=Math.max(0,...(piece.dims[v]||[]).filter(d=>d.a[1]===d.b[1] && d.off>0 && Math.abs(d.a[1]-e.v0)<1).map(d=>d.off));
+    let labelY = Y(e.v0)+below+(below?26:30);
+    if(v==='front'){ txt(g,X((e.u0+e.u1)/2),labelY,piece.nota,9.5,{anchor:'middle'}); labelY+=22; }
+    if(v==='plan'){ txt(g,X(e.u0)+4,labelY,'Planta Baixa',15); txt(g,X(e.u0)+4,labelY+20,'s/ escala',15); }
+    else txt(g,X((e.u0+e.u1)/2),labelY,(v==='side'&&left)?'Vista Lateral Esquerda':R.label,15,{anchor:'middle'});
+  }
+  drawPersp(svg,piece);
+
+  // title block
+  titleBlock(svg,piece.projeto,INFO+' '+piece.extra.join(' '));
+  return svg;
+}
+
+function wrap(s,n,n2){ const out=[]; let line=''; s.split(' ').forEach(w=>{ if((line+' '+w).trim().length>n){ out.push(line.trim()); line=w; } else line+=' '+w; }); if(line.trim()) out.push(line.trim()); return out.slice(0,n2||6); }
+
+/* dimension: a,b in view coords; off = px offset of the dimension line (negative = above/left) */
+function dim(g,X,Y,d){
+  const horiz = d.a[1]===d.b[1];
+  const ax=X(d.a[0]), ay=Y(d.a[1]), bx=X(d.b[0]), by=Y(d.b[1]);
+  const st={stroke:RED,'stroke-width':.8};
+  const tick=(x,y)=> el('line',Object.assign({x1:x-3,y1:y+3,x2:x+3,y2:y-3},st),g);
+  const fs=d.small?10:13;
+  if(horiz){
+    const ly=ay+d.off;
+    if(d.off){ el('line',Object.assign({x1:ax,y1:ay,x2:ax,y2:ly+(d.off<0?-4:4)},st),g); el('line',Object.assign({x1:bx,y1:by,x2:bx,y2:ly+(d.off<0?-4:4)},st),g); }
+    el('line',Object.assign({x1:ax-4,y1:ly,x2:bx+4,y2:ly},st),g); tick(ax,ly); tick(bx,ly);
+    const small=Math.abs(bx-ax)<26;
+    txt(g,small?bx+6:(ax+bx)/2,ly-3,d.t,fs,{anchor:small?'start':'middle',fill:RED});
+  } else {
+    const lx=ax+d.off;
+    if(d.off){ el('line',Object.assign({x1:ax,y1:ay,x2:lx+(d.off<0?-4:4),y2:ay},st),g); el('line',Object.assign({x1:bx,y1:by,x2:lx+(d.off<0?-4:4),y2:by},st),g); }
+    el('line',Object.assign({x1:lx,y1:ay+4,x2:lx,y2:by-4},st),g); tick(lx,ay); tick(lx,by);
+    const small=Math.abs(by-ay)<26;
+    if(small) txt(g,lx+(d.off<0?-4:5),by-4,d.t,fs,{anchor:d.off<0?'end':'start',fill:RED});
+    else txt(g,lx-3,(ay+by)/2,d.t,fs,{anchor:'middle',fill:RED,rot:-90});
+  }
+}
+
+/* oblique perspective: back of the piece shifted up and to the right */
+function drawPersp(svg,piece){
+  const R=REG.persp, k=0.55, ca=Math.cos(Math.PI/6), sa=Math.sin(Math.PI/6);
+  const XM=Math.max(...piece.boxes.map(b=>b.x1));
+  const bs=piece.boxes.filter(b=>b.kind!=='hole').map(b=> piece.sideFrom==='left' ? Object.assign({},b,{x0:XM-b.x1,x1:XM-b.x0}) : b);
+  const zmax=Math.max(...bs.filter(b=>!/knob|pull/.test(b.kind)).map(b=>b.z1));
+  const P=(x,y,z)=>[x+(zmax-z)*k*ca, y+(zmax-z)*k*sa];
+  const pts=[]; bs.forEach(b=>[[b.x0,b.y0,b.z0],[b.x1,b.y1,b.z0],[b.x0,b.y0,b.z1],[b.x1,b.y1,b.z1]].forEach(p=>pts.push(P(...p))));
+  const u0=Math.min(...pts.map(p=>p[0])), u1=Math.max(...pts.map(p=>p[0])), v0=Math.min(...pts.map(p=>p[1])), v1=Math.max(...pts.map(p=>p[1]));
+  const s=Math.min(R.w/(u1-u0),R.h/(v1-v0));
+  const ox=R.x+(R.w-(u1-u0)*s)/2, oy=R.y+(R.h-(v1-v0)*s)/2;
+  const S=(x,y,z)=>{ const p=P(x,y,z); return (ox+(p[0]-u0)*s).toFixed(1)+','+(oy+(v1-p[1])*s).toFixed(1); };
+  const g=el('g',{},svg);
+  const order=bs.slice().sort((a,b)=> a.z1-b.z1 || a.x0-b.x0 || a.y0-b.y0);
+  order.forEach(b=>{
+    const fill=b.kind==='glass'?'#e3f1ed':b.kind==='pull'?'#111':b.kind==='wood'?'#f3e6d4':/mirror/.test(b.kind)?'#dfe7ea':'#fff';
+    const poly=(ps,f)=> el('polygon',{points:ps.join(' '),fill:f,stroke:'#111','stroke-width':.8,'stroke-linejoin':'round'},g);
+    poly([S(b.x1,b.y0,b.z1),S(b.x1,b.y0,b.z0),S(b.x1,b.y1,b.z0),S(b.x1,b.y1,b.z1)],b.kind==='wood'?'#e8d5bb':'#e9e9e9');
+    poly([S(b.x0,b.y1,b.z1),S(b.x1,b.y1,b.z1),S(b.x1,b.y1,b.z0),S(b.x0,b.y1,b.z0)],'#f3f3f3');
+    poly([S(b.x0,b.y0,b.z1),S(b.x1,b.y0,b.z1),S(b.x1,b.y1,b.z1),S(b.x0,b.y1,b.z1)],fill);
+  });
+  const w=Math.max(...bs.map(b=>b.x1)), h=Math.max(...bs.map(b=>b.y1));
+  // height and depth callouts, like the reference
+  const [hx]=S(0,0,zmax).split(',').map(Number);
+  const yb=Number(S(0,0,zmax).split(',')[1]), yt=Number(S(0,h,zmax).split(',')[1]);
+  const st={stroke:RED,'stroke-width':.8};
+  el('line',Object.assign({x1:hx-14,y1:yb,x2:hx-14,y2:yt},st),g);
+  [yb,yt].forEach(y=> el('line',Object.assign({x1:hx-17,y1:y+3,x2:hx-11,y2:y-3},st),g));
+  txt(g,hx-18,(yb+yt)/2,String(h).replace('.',','),13,{anchor:'middle',fill:RED,rot:-90});
+  txt(g,R.x+R.w/2,R.y+R.h+34,'Perspectiva',15,{anchor:'middle'});
+  txt(g,hx-6,yb+18,String(zmax).replace('.',',')+' prof.',11,{fill:RED});
+  void w;
+}
+
+function titleBlock(svg,projeto,info){
+  el('rect',{x:210,y:636,width:515,height:72,fill:'none',stroke:'#111'},svg);
+  txt(svg,216,648,'Informações:',10);
+  wrap(info,112,6).forEach((l,i)=> txt(svg,216,660+i*9.6,l,9));
+  el('rect',{x:737,y:636,width:175,height:72,fill:'none',stroke:'#111'},svg);
+  txt(svg,742,648,'Projeto:',10); wrap(projeto,30,3).forEach((l,i)=> txt(svg,742,662+i*12,l,10));
+  el('rect',{x:922,y:636,width:115,height:72,fill:'none',stroke:'#111'},svg);
+  txt(svg,927,648,'Data:',10); txt(svg,979,690,DATE,10,{anchor:'middle'});
+}
+
+/* ---------- wall elevation: where each piece goes, outlets, exposed render ---------- */
+const WALL={w:374,h:273, doorX0:274, doorX1:370, doorH:205};
+const ELEV=[
+  {id:'parede', projeto:'Área de serviço / Parede'}
+];
+function drawElevation(o){
+  const svg=el('svg',{xmlns:NS,viewBox:'0 0 1100 778',width:1100,height:778});
+  el('rect',{x:0,y:0,width:1100,height:778,fill:'#fff'},svg);
+  el('rect',{x:48,y:40,width:1007,height:686,fill:'none',stroke:'#111','stroke-width':1.2},svg);
+  const s=1.55, ox=170, oy=150;
+  const X=u=>ox+u*s, Y=v=>oy+(WALL.h-v)*s, g=el('g',{},svg);
+  const R=(x0,x1,y0,y1,st)=> el('rect',Object.assign({x:X(x0),y:Y(y1),width:(x1-x0)*s,height:(y1-y0)*s,fill:'#fff',stroke:'#111','stroke-width':1},st||{}),g);
+  const dash={fill:'none',stroke:'#777','stroke-dasharray':'4 3','stroke-width':.9};
+  const label=(x,y,t,size,fill)=> txt(g,X(x),Y(y),t,size||9.5,{anchor:'middle',fill:fill||'#333'});
+  // wall, floor, ceiling, door
+  R(0,WALL.w,0,WALL.h,{fill:'#fafafa'});
+  el('line',{x1:X(-8),y1:Y(0),x2:X(WALL.w+8),y2:Y(0),stroke:'#111','stroke-width':2},g);
+  R(WALL.doorX0-3,WALL.doorX1+3,0,WALL.doorH+3,{fill:'#eef0f0'}); R(WALL.doorX0,WALL.doorX1,0,WALL.doorH,{fill:'#f6f7f7'});
+  label((WALL.doorX0+WALL.doorX1)/2,110,'porta de alumínio',9.5); label((WALL.doorX0+WALL.doorX1)/2,100,'96 cm',9.5);
+  // exposed render (behind the projetado)
+  // wood panel A + B
+  R(62,127,15,150,{fill:'#f3e6d4'}); R(127,197,95,150,{fill:'#f3e6d4'});
+  label(94.5,100,'painel freijó A',8.5,'#7b4a2c'); label(222,120,'← painel freijó B',8.5,'#7b4a2c');
+  // freezer (appliance, dashed)
+  R(67.25,121.75,0,85,dash); label(94.5,45,'freezer',9.5,'#777');
+  // fruteira + tampo
+  R(127,197,15,92); R(127,197,92,95,{fill:'#e9d6bb'});
+  [0,1,2].forEach(i=>{ const fy=15.1+i*25.7; R(127.15,196.85,fy,fy+25.4); R(132.15,191.85,fy+12,fy+25.4,{fill:'#e3f1ed',stroke:'#111','stroke-width':.8}); });
+  label(162,7,'fruteira',9.5);
+  // oven (appliance, dashed)
+  R(138,186,96.5,132.5,dash); label(162,112,'forno',9.5,'#777');
+  // aéreo
+  R(62,197,150,240); el('line',{x1:X(129.5),y1:Y(150),x2:X(129.5),y2:Y(240),stroke:'#111'},g);
+  [[85.75,105.75],[152.25,172.25]].forEach(p=> R(p[0],p[1],153.65,155.15,{fill:'#111'}));
+  label(95,228,'aéreo',10);
+  // exposed render, drawn last as an outline: it sits behind the panel and the aéreo
+  R(76,185,137,204,{fill:'none',stroke:'#c06000','stroke-dasharray':'5 3','stroke-width':1.3}); label(155,196,'reboco exposto (fica atrás)',8.5,'#c06000');
+  // outlets: plate 11,5 × 7,5
+  [[105,30],[175,137]].forEach(p=>{ R(p[0],p[0]+11.5,p[1],p[1]+7.5,{fill:'#fff',stroke:RED,'stroke-width':1.2}); el('circle',{cx:X(p[0]+5.75),cy:Y(p[1]+3.75),r:2.2,fill:'none',stroke:RED},g); });
+  txt(g,X(117),Y(32),'tomada freezer',8.5,{fill:RED}); txt(g,X(187.5),Y(139),'tomada forno',8.5,{fill:RED});
+
+  // dimensions (view coords = wall cm)
+  const end=197, xs=[0,62,127,197,271];
+  for(let i=0;i<xs.length-1;i++) dim(g,X,Y,{a:[xs[i],WALL.h],b:[xs[i+1],WALL.h],off:-22,t:String(xs[i+1]-xs[i])});
+  dim(g,X,Y,{a:[0,WALL.h],b:[end,WALL.h],off:-46,t:'da parede esquerda ao fim do móvel: '+end});
+  dim(g,X,Y,{a:[0,WALL.h],b:[WALL.w,WALL.h],off:-70,t:'parede 374'});
+  const ys=[0,15,92,95,150,240,273];
+  for(let i=0;i<ys.length-1;i++) dim(g,X,Y,{a:[WALL.w,ys[i]],b:[WALL.w,ys[i+1]],off:26,t:String(ys[i+1]-ys[i])});
+  dim(g,X,Y,{a:[WALL.w,0],b:[WALL.w,WALL.h],off:60,t:'pé-direito 273'});
+  // outlets from the left wall (to the plate's left edge) and from the floor (to its bottom)
+  dim(g,X,Y,{a:[0,33.75],b:[105,33.75],off:0,t:'105'});
+  dim(g,X,Y,{a:[0,140.75],b:[175,140.75],off:0,t:'175'});
+  // heights at the left of the wall: outlets and exposed render (both outlets' bases and the render's base)
+  dim(g,X,Y,{a:[0,0],b:[0,30],off:-20,t:'30'});
+  dim(g,X,Y,{a:[0,0],b:[0,137],off:-46,t:'137 tomada forno e base do reboco'});
+  // exposed render, along its top edge
+  dim(g,X,Y,{a:[0,207],b:[76,207],off:0,t:'76'}); dim(g,X,Y,{a:[76,207],b:[185,207],off:0,t:'reboco 109'});
+
+  // depths, in a small table at the right
+  const tx=880; let ty=110;
+  const line=(t,b)=>{ txt(svg,tx,ty,t,b?11:10,{fill:'#111'}); ty+=b?17:14; };
+  line('Profundidades (da parede)',1);
+  line('Aéreo: 35'); line('Fruteira: 40; tampo: 42'); line('Painel freijó: 1,5');
+  line('Freezer: 49,5 (a 5 da parede)'); ty+=8;
+  line('Passagem até o tanque',1);
+  line('Freezer: 48'); line('Fruteira: 60'); line('Parede livre: 102'); ty+=8;
+  line('Tomadas (placa 4×2)',1);
+  line('Medida até a borda esquerda'); line('e até a base da placa'); line('Freezer: 10 A, forno: 20 A');
+
+  txt(svg,X(WALL.w/2),Y(0)+40,'Vista da parede (elevação), medidas em cm',15,{anchor:'middle'});
+  titleBlock(svg,o.projeto,INFO+' Distâncias na horizontal a partir da parede esquerda (porta de vidro); alturas a partir do piso. Freezer, forno e reboco exposto em tracejado: não fazem parte da marcenaria. '+
+    'Módulos: aéreo, fruteira com tampo e painel freijó (2 peças). Depois do móvel, parede livre de 74 cm (de 197 cm até o batente da porta). '+
+    'Móveis suspensos, sem rodapé.');
+  return svg;
+}
+
+/* ---------- page ---------- */
+const params=new URLSearchParams(location.search);
+const only=params.get('sheet');
+if(only) document.body.classList.add('solo');
+const host=document.getElementById('sheets'), btns=document.getElementById('btns');
+const SHEETS=ELEV.map(o=>({id:o.id,name:o.projeto.split(' / ')[1],draw:()=>drawElevation(o)}))
+  .concat(PIECES.map(p=>({id:p.id,name:p.projeto.split(' / ')[1],draw:()=>drawSheet(p)})));
+SHEETS.forEach(sh=>{
+  if(only && only!==sh.id) return;
+  const wrapEl=document.createElement('div'); wrapEl.className='sheet'; wrapEl.appendChild(sh.draw()); host.appendChild(wrapEl);
+  const b=document.createElement('button'); b.textContent='PNG: '+sh.name; b.onclick=()=>downloadPNG(sh.id,wrapEl.querySelector('svg')); btns.appendChild(b);
+});
+const all=document.createElement('button'); all.textContent='Baixar todos'; all.onclick=()=>[...btns.querySelectorAll('button')].filter(b=>b!==all).forEach((b,i)=>setTimeout(()=>b.click(),i*400)); btns.appendChild(all);
+
+function downloadPNG(id,svg){
+  const data=new XMLSerializer().serializeToString(svg);
+  const img=new Image();
+  img.onload=()=>{ const c=document.createElement('canvas'); c.width=2200; c.height=1556; const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(img,0,0,c.width,c.height);
+    c.toBlob(bl=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(bl); a.download='area-de-servico-'+id+'.png'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }); };
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(data);
+}
+</script>
+</body>
+</html>
