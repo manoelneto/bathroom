@@ -96,7 +96,15 @@ summary{cursor:pointer;font-size:14px;font-weight:600}
       </div>
     </fieldset>
     <label class="check"><input type="checkbox" id="opp" checked> Mostrar tanque e bancada da cozinha</label>
-    <label class="check"><input type="checkbox" id="dims" checked> Mostrar medidas</label>
+    <fieldset>
+      <legend>Medidas</legend>
+      <label class="check"><input type="checkbox" id="dSize" checked> Tamanho do projetado e distância aos cantos</label>
+      <label class="check"><input type="checkbox" id="dMod"> Largura de cada módulo</label>
+      <label class="check"><input type="checkbox" id="dHeight"> Alturas internas</label>
+      <label class="check"><input type="checkbox" id="dOven"> Forno e folgas</label>
+      <label class="check"><input type="checkbox" id="dDepth"> Profundidades e passagem</label>
+      <label class="check"><input type="checkbox" id="dRoom"> Medidas do ambiente</label>
+    </fieldset>
     <details open>
       <summary>Medidas</summary>
       <div class="sheet">
@@ -388,6 +396,8 @@ const XL = 0.62, XF = 1.27, XR = DOOR_X0 - 0.03 - 0.05;      // tanque line, fre
 const TOP = 0.95;
 const proj = new THREE.Group(); scene.add(proj);
 const projDims = new THREE.Group(); scene.add(projDims);
+// one group per checkbox; 'size' = overall size + distances to the corners (on by default)
+const DG = {}; ['size','mod','height','oven','depth'].forEach(k=>{ DG[k]=new THREE.Group(); projDims.add(DG[k]); });
 
 const freijoTex = canvasTex(256,512,function(g,w,h){
   g.fillStyle='#b98a5c'; g.fillRect(0,0,w,h);
@@ -479,13 +489,29 @@ function chainY(ys,x,z,dx,est){ for(let i=0;i<ys.length-1;i++) dim([x,ys[i],z],[
 // common to both options: positions along the wall, heights on the freezer side, depths at the floor
 function commonDims(xa,towerD){
   const J=DOOR_X0-0.03;   // left edge of the 96 cm door's jamb
-  chainX([0,XL,XF,xa,XR,J],2.56,0.36);
-  dim([XR,2.68,0.36],[WALL_W,2.68,0.36],'até a parede do fundo '+cm(WALL_W-XR),[0,1,0],[0,-0.07,0]);
+  // overall size + distance to every corner: left wall, door jamb / far wall, floor, ceiling
+  DIMT=DG.size;
+  dim([XL,2.50,0.36],[XR,2.50,0.36],'projetado '+cm(XR-XL),[0,1,0],[0,0.07,0]);
+  dim([0,2.50,0.36],[XL,2.50,0.36],cm(XL)+' do canto',[0,1,0],[0,0.07,0]);
+  dim([XR,2.50,0.36],[J,2.50,0.36],cm(J-XR)+' até o batente',[0,1,0],[-0.32,0.14,0]);
+  dim([XR,2.36,0.36],[WALL_W,2.36,0.36],cm(WALL_W-XR)+' até a parede do fundo',[0,1,0],[0,-0.07,0]);
+  dim([XR+0.06,SUSP,0.36],[XR+0.06,2.40,0.36],'altura '+cm(2.40-SUSP),[1,0,0],[0.17,0,0]);
+  dim([XR+0.06,0,0.36],[XR+0.06,SUSP,0.36],cm(SUSP)+' do piso',[1,0,0],[0.2,0,0]);
+  dim([XR+0.06,2.40,0.36],[XR+0.06,H,0.36],cm(H-2.40)+' até o teto',[1,0,0],[0.22,0,0]);
+  // module widths
+  DIMT=DG.mod; chainX([XL,XF,xa,XR],2.62,0.36);
+  // heights inside: freezer + lid, uppers
+  DIMT=DG.height;
   chainY([0,FZ.h,FZ.h+FZ.lid,1.50],XL+0.04,0.56,0.12,[false,true,true]);
-  chainY([1.50,2.40,H],XL+0.04,0.37,0.12);
+  chainY([1.50,2.40],XL+0.04,0.37,0.12);
+  // depths + walkway
+  DIMT=DG.depth;
   dim([xa-0.12,0.02,0],[xa-0.12,0.02,0.42],'42 cm',[1,0,0],[0.1,0.06,0.05]);
   dim([XR-0.12,0.02,0],[XR-0.12,0.02,towerD],cm(towerD),[1,0,0],[0.1,0.06,0.05]);
   dim([XL+0.10,2.38,0],[XL+0.10,2.38,0.35],'35 cm',[1,0,0],[0.1,-0.06,0]);
+  const zf=FZ.back+FZ.d;
+  dim([(XL+XF)/2,0.03,zf],[(XL+XF)/2,0.03,CORR],'passagem '+cm(CORR-zf),[1,0,0],[0.18,0.07,0]);
+  dim([(XF+xa)/2,0.03,0.42],[(XF+xa)/2,0.03,CORR],'passagem '+cm(CORR-0.42),[1,0,0],[0.18,0.07,0]);
 }
 const OPTIONS = {
   none: {name:'Sem projetado', sheet:[], build(){}, dims(){}},
@@ -509,9 +535,11 @@ const OPTIONS = {
     dims(){
       const xa=1.97, ox=(XF+xa)/2-OVEN.w/2, oy=TOP+0.015;
       commonDims(xa,0.30);
-      chainY([0,SUSP,TOP,oy+OVEN.h,1.50],XF+0.03,0.44,-0.21,[false,false,true,true]);
+      DIMT=DG.height; chainY([0,SUSP,TOP,1.50],XF+0.03,0.44,-0.21);
+      DIMT=DG.oven;
       chainX([XF,ox,ox+OVEN.w,xa],oy+OVEN.h+0.05,0.44,0.06);
-      chainY([0,SUSP,2.40,H],XR+0.05,0.31,0.14);
+      chainY([oy,oy+OVEN.h,1.50],xa-0.04,0.44,0.13,[true,true]);
+      DIMT=DG.depth; dim([XR-0.25,0.03,0.30],[XR-0.25,0.03,CORR],'passagem '+cm(CORR-0.30),[1,0,0],[0.18,0.07,0]);
     }
   },
 
@@ -534,11 +562,11 @@ const OPTIONS = {
     dims(){
       const xa=1.97, t=0.018, oy=TOP+t, ox=(xa+XR)/2-OVEN.w/2;
       commonDims(xa,0.45);
-      chainY([0,SUSP,TOP,1.50],XF+0.03,0.44,-0.12);
-      chainY([0,SUSP,TOP,1.45,2.40,H],XR+0.05,0.46,0.14);
-      chainY([TOP+t,oy+OVEN.h,1.45-t],xa+0.03,0.47,-0.12,[true,true]);
+      DIMT=DG.height; chainY([0,SUSP,TOP,1.50],XF+0.03,0.44,-0.12); chainY([SUSP,TOP,1.45,2.40],xa+0.04,0.46,-0.13);
+      DIMT=DG.oven;
+      chainY([oy,oy+OVEN.h,1.45-t],xa+0.03,0.47,0.12,[true,true]);
       chainX([xa,ox,ox+OVEN.w,XR],1.45+0.04,0.47,0.06);
-      dim([XR-0.25,0.03,0.45],[XR-0.25,0.03,CORR],'passagem 57 cm',[1,0,0],[0.18,0.07,0]);
+      DIMT=DG.depth; dim([XR-0.25,0.03,0.45],[XR-0.25,0.03,CORR],'passagem '+cm(CORR-0.45),[1,0,0],[0.18,0.07,0]);
     }
   },
 
@@ -548,18 +576,11 @@ function clearGroup(g){ while(g.children.length){ const o=g.children.pop(); o.tr
 let currentProj='aramada', fontsOk=false;
 function buildProj(key){
   currentProj=key; const o=OPTIONS[key];
-  clearGroup(proj); clearGroup(projDims);
+  clearGroup(proj);
   o.build();
-  if(fontsOk){
-    DIMT=projDims;
-    if(key!=='none'){
-      // depth + passage in front of the freezer, common to all options
-      const zf=FZ.back+FZ.d;
-      dim([(XL+XF)/2,0.03,zf],[(XL+XF)/2,0.03,CORR],'passagem '+Math.round((CORR-zf)*100)+' cm',[1,0,0],[0.18,0.07,0]);
-    }
-    o.dims(); DIMT=dims;
-  }
-  patchDims.visible = key==='none';
+  Object.values(DG).forEach(clearGroup);
+  if(fontsOk){ o.dims(); DIMT=dims; }
+  patchDims.visible = key==='none' && document.getElementById('dRoom').checked;
   document.getElementById('projSheet').innerHTML = o.sheet.length
     ? o.sheet.map(t=>'<div>'+t+'</div>').join('') + '<div>Freezer Midea MDRC151FZD013: 54,5 L × 49,5 P × 85 A cm, tampa abre para cima</div>'
     : '<div>Parede como está hoje</div>';
@@ -585,7 +606,14 @@ function buildDims(){
 }
 const fontReady = (document.fonts && document.fonts.load) ? Promise.race([document.fonts.load('700 44px Kalam'), new Promise(r=>setTimeout(r,1500))]) : Promise.resolve();
 fontReady.catch(()=>{}).then(()=>{ buildDims(); fontsOk=true; buildProj(currentProj); });
-document.getElementById('dims').addEventListener('change', e=> { dims.visible=projDims.visible=e.target.checked; patchDims.visible=e.target.checked && currentProj==='none'; });
+const DTOG={dSize:'size',dMod:'mod',dHeight:'height',dOven:'oven',dDepth:'depth'};
+function applyDimToggles(){
+  Object.keys(DTOG).forEach(id=> DG[DTOG[id]].visible=document.getElementById(id).checked);
+  const room=document.getElementById('dRoom').checked;
+  dims.visible=room; patchDims.visible=room && currentProj==='none';
+}
+Object.keys(DTOG).concat(['dRoom']).forEach(id=> document.getElementById(id).addEventListener('change', applyDimToggles));
+applyDimToggles();
 const pq=new URLSearchParams(location.search).get('proj');
 buildProj(OPTIONS[pq]?pq:currentProj);
 (function(){
