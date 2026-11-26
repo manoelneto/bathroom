@@ -87,8 +87,19 @@ summary{cursor:pointer;font-size:14px;font-weight:600}
         <button data-v="plan" aria-pressed="false">Vista de cima</button>
       </div>
     </fieldset>
+    <fieldset>
+      <legend>Projetado</legend>
+      <div class="seg" data-group="proj">
+        <button data-v="none" aria-pressed="false">Sem projetado</button>
+        <button data-v="classic" aria-pressed="false">1. Clássico cinza</button>
+        <button data-v="aramada" aria-pressed="true">2. Fruteira aramada + torre</button>
+        <button data-v="ripado" aria-pressed="false">3. Ripado freijó + prateleiras</button>
+        <button data-v="teto" aria-pressed="false">4. Até o teto</button>
+        <button data-v="salvia" aria-pressed="false">5. Verde sálvia + vidro canelado</button>
+        <button data-v="painel" aria-pressed="false">6. Painel + fruteira suspensa</button>
+      </div>
+    </fieldset>
     <label class="check"><input type="checkbox" id="opp" checked> Mostrar tanque e bancada da cozinha</label>
-    <label class="check"><input type="checkbox" id="proj" checked> Mostrar projetado com freezer</label>
     <label class="check"><input type="checkbox" id="dims" checked> Mostrar medidas</label>
     <details open>
       <summary>Medidas</summary>
@@ -105,21 +116,10 @@ summary{cursor:pointer;font-size:14px;font-weight:600}
       </div>
     </details>
     <details open>
-      <summary>Projetado com freezer</summary>
-      <div class="sheet">
-        <div>Largura total: 141 cm (de 62 cm a 2,03 m da parede da porta de vidro)</div>
-        <div>Freezer: Midea MDRC151FZD013, horizontal 100 L, 54,5 L × 49,5 P × 85 A cm</div>
-        <div>Nicho aberto de 65 cm, sem tampo por cima (a tampa abre para cima)</div>
-        <div>Freezer a 5 cm da parede e ~5 cm de folga de cada lado para ventilar</div>
-        <div class="est">Tampa aberta chega a ~1,30 m; o aéreo começa a 1,50 m</div>
-        <div>Armário baixo ao lado: 76 × 95 cm, 30 cm de profundidade, 2 portas</div>
-        <div>Tampo do armário baixo a 95 cm do piso</div>
-        <div>Painel de fundo de 95 cm a 1,50 m, cobrindo o reboco</div>
-        <div>Aéreo: 141 × 90 cm, 35 cm de profundidade, de 1,50 m a 2,40 m, 3 portas</div>
-        <div>MDF Cinza Cristal, puxadores finos</div>
-      </div>
+      <summary>Projetado: <span id="projName"></span></summary>
+      <div class="sheet" id="projSheet"></div>
     </details>
-    <p class="note">Na frente do freezer sobram 48 cm até a linha do tanque. É apertado para quem vem da porta de vidro. Encostado direto na parede (sem os 5 cm), sobram 53 cm; confira no manual a folga mínima de ventilação.</p>
+    <p class="note">Todas as opções deixam o freezer num nicho aberto (a tampa abre para cima, até ~1,30 m) e param 5 cm antes do batente da porta de 96 cm. Na frente do freezer sobram 48 cm até a linha do tanque.</p>
     <p class="note">Em azul: medidas que você passou. Em marrom: estimadas pelas fotos, confira com a trena.</p>
     <p class="hint">Arraste para girar. Botão direito ou dois dedos movem a vista. Role ou faça pinça para dar zoom.</p>
   </div>
@@ -180,6 +180,7 @@ try{ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change'
 
 /* ---------- helpers ---------- */
 const maxAniso = renderer.capabilities.getMaxAnisotropy();
+function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function canvasTex(w,h,draw,rx,ry){
   const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h);
   const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; t.wrapS=t.wrapT=THREE.RepeatWrapping;
@@ -287,45 +288,6 @@ blk(DOOR_X0+0.02, DOOR_X0+0.10, 1.38, 1.41, 0.0, 0.012, mat.steel, door);
 blk(DOOR_X0+0.04, DOOR_X0+0.08, 1.30, 1.36, 0.0, 0.02, mat.steel, door);
 blk(DOOR_X0+0.02, DOOR_X0+0.10, 0.30, 0.33, 0.0, 0.012, mat.steel, door);
 
-/* ---------- projetado: freezer niche + shallow cabinet + uppers, under/over the exposed patch ----------
-   x 0.62 → 2.03: starts at the tanque line (keeps the glass-door corner free) and ends at the patch's right edge.
-   Lower left: open niche for the Midea MDRC151FZD013 chest freezer (54,5 L × 49,5 P × 85 A cm, lid opens up).
-   Lower right: 30 cm deep cabinet so the walk to the 96 cm door stays ~72 cm wide.
-   Back panel covers the patch between the counter and the uppers.                                         */
-const FZ = {w:0.545, d:0.495, h:0.85, lid:0.45, back:0.05};   // Midea MDRC151FZD013
-const PJ = {x0:0.62, x1:2.03, fzX1:1.27, deep:FZ.back+FZ.d, shallow:0.30, top:0.95, upY0:1.50, upY1:2.40, upD:0.35, plinth:0.10};
-const proj = new THREE.Group(); scene.add(proj);
-const mdf  = new THREE.MeshStandardMaterial({color:'#d1d2d6', roughness:.65});   // MDF Cinza Cristal
-const gap  = new THREE.MeshStandardMaterial({color:'#6d7073', roughness:.8});
-const fzM  = new THREE.MeshStandardMaterial({color:'#f4f5f4', roughness:.35});
-const P = 0.018;  // panel thickness
-// chest freezer, centred in the open niche, 5 cm off the wall for ventilation (no top over it: the lid opens up)
-const fx0=(PJ.x0+PJ.fzX1-FZ.w)/2, fx1=fx0+FZ.w;
-blk(fx0, fx1, 0.02, FZ.h-0.06, FZ.back, FZ.back+FZ.d, fzM, proj);           // body
-blk(fx0, fx1, FZ.h-0.06, FZ.h, FZ.back-0.005, FZ.back+FZ.d+0.005, fzM, proj);  // lid
-blk(fx0, fx1, FZ.h-0.062, FZ.h-0.058, FZ.back+FZ.d+0.004, FZ.back+FZ.d+0.006, gap, proj);
-blk(fx0+FZ.w/2-0.08, fx0+FZ.w/2+0.08, FZ.h-0.05, FZ.h-0.03, FZ.back+FZ.d+0.005, FZ.back+FZ.d+0.02, gap, proj);
-blk(fx0+0.02, fx0+0.10, 0.06, 0.12, FZ.back+FZ.d, FZ.back+FZ.d+0.003, gap, proj);   // control panel
-// ghost of the open lid, to check it clears the uppers
-const lidGhost=new THREE.MeshBasicMaterial({color:'#7aa7c7', transparent:true, opacity:.25, depthWrite:false});
-blk(fx0, fx1, FZ.h, FZ.h+FZ.lid, FZ.back-0.01, FZ.back+0.02, lidGhost, proj);
-// shallow lower cabinet (2 doors), on a recessed plinth
-blk(PJ.fzX1, PJ.x1, 0, PJ.plinth, 0, PJ.shallow-0.04, gap, proj);
-blk(PJ.fzX1, PJ.x1, PJ.plinth, PJ.top, 0, PJ.shallow, mdf, proj);
-const lw=(PJ.x1-PJ.fzX1)/2;
-blk(PJ.fzX1+lw-0.0015, PJ.fzX1+lw+0.0015, PJ.plinth+0.01, PJ.top-0.04, PJ.shallow, PJ.shallow+0.002, gap, proj);
-blk(PJ.fzX1, PJ.x1, PJ.top-0.034, PJ.top-0.031, PJ.shallow, PJ.shallow+0.002, gap, proj);
-// back panel over the patch, between the counter tops and the uppers
-blk(PJ.x0, PJ.x1, PJ.top, PJ.upY0, 0, 0.015, mdf, proj);
-// uppers: 3 doors, 35 cm deep
-blk(PJ.x0, PJ.x1, PJ.upY0, PJ.upY1, 0, PJ.upD, mdf, proj);
-const uw=(PJ.x1-PJ.x0)/3;
-[1,2].forEach(i=> blk(PJ.x0+uw*i-0.0015, PJ.x0+uw*i+0.0015, PJ.upY0+0.01, PJ.upY1-0.01, PJ.upD, PJ.upD+0.002, gap, proj));
-// slim pulls
-[0,1,2].forEach(i=> blk(PJ.x0+uw*i+uw/2-0.10, PJ.x0+uw*i+uw/2+0.10, PJ.upY0+0.02, PJ.upY0+0.035, PJ.upD, PJ.upD+0.015, mat.steel, proj));
-[0,1].forEach(i=> blk(PJ.fzX1+lw*i+lw/2-0.08, PJ.fzX1+lw*i+lw/2+0.08, PJ.top-0.07, PJ.top-0.055, PJ.shallow, PJ.shallow+0.015, mat.steel, proj));
-document.getElementById('proj').addEventListener('change', e=> { proj.visible=e.target.checked; projDims.visible=e.target.checked; });
-
 /* ---------- left side wall (x = 0): glass door next to the main wall, then the tanque ---------- */
 const leftWall = new THREE.Group(); scene.add(leftWall);
 function leftRect(z0,z1,y0,y1){
@@ -417,10 +379,232 @@ function textSprite(text, col){
 function dim(a,b,text,tick,off,est){
   const m=est?INK.est:INK.meas, col=est?'#8a5a1c':'#1d4e89';
   const A=new THREE.Vector3(...a), B=new THREE.Vector3(...b), K=new THREE.Vector3(...tick).multiplyScalar(0.03);
-  dims.add(rod(A,B,0.004,m)); dims.add(rod(A.clone().add(K),A.clone().sub(K),0.004,m)); dims.add(rod(B.clone().add(K),B.clone().sub(K),0.004,m));
-  const s=textSprite(text,col); s.position.copy(A).add(B).multiplyScalar(0.5).add(new THREE.Vector3(...off)); dims.add(s);
+  const G=DIMT;
+  G.add(rod(A,B,0.004,m)); G.add(rod(A.clone().add(K),A.clone().sub(K),0.004,m)); G.add(rod(B.clone().add(K),B.clone().sub(K),0.004,m));
+  const s=textSprite(text,col); s.position.copy(A).add(B).multiplyScalar(0.5).add(new THREE.Vector3(...off)); G.add(s);
 }
+/* ---------- projetado options ----------
+   All options keep the open niche for the Midea MDRC151FZD013 chest freezer at x 0.62–1.27
+   (lid opens up, so nothing sits on top of it) and stop 5 cm before the 96 cm door's jamb.
+   Depths stay ≤ 40 cm outside the freezer so the walk to the 96 cm door keeps ≥ 62 cm.        */
+const FZ = {w:0.545, d:0.495, h:0.85, lid:0.45, back:0.05};   // Midea MDRC151FZD013
+const XL = 0.62, XF = 1.27, XR = DOOR_X0 - 0.03 - 0.05;      // tanque line, freezer niche end, 5 cm before the door jamb
+const TOP = 0.95;
+const proj = new THREE.Group(); scene.add(proj);
 const projDims = new THREE.Group(); scene.add(projDims);
+
+const freijoTex = canvasTex(256,512,function(g,w,h){
+  g.fillStyle='#b98a5c'; g.fillRect(0,0,w,h);
+  for(let i=0;i<70;i++){ const x=Math.random()*w; g.strokeStyle='rgba('+(90+Math.random()*40)+','+(55+Math.random()*25)+',30,'+(0.10+Math.random()*0.18)+')'; g.lineWidth=0.6+Math.random()*2.2; g.beginPath(); g.moveTo(x,0); g.bezierCurveTo(x+(Math.random()-.5)*14,h*.33,x+(Math.random()-.5)*14,h*.66,x+(Math.random()-.5)*10,h); g.stroke(); }
+}, 1/0.6, 1/1.2);
+const flutedTex = canvasTex(64,8,function(g,w,h){
+  const gr=g.createLinearGradient(0,0,w,0); gr.addColorStop(0,'#c9d2d1'); gr.addColorStop(.5,'#f5f8f8'); gr.addColorStop(1,'#bcc6c5');
+  g.fillStyle=gr; g.fillRect(0,0,w,h);
+}, 1/0.025, 1);
+const PM = {
+  gray:   new THREE.MeshStandardMaterial({color:'#d1d2d6', roughness:.65}),     // MDF Cinza Cristal
+  white:  new THREE.MeshStandardMaterial({color:'#f4f3ef', roughness:.35}),
+  freijo: new THREE.MeshStandardMaterial({map:freijoTex, roughness:.6}),
+  sage:   new THREE.MeshStandardMaterial({color:'#7d9375', roughness:.6}),      // verde sálvia
+  graphite:new THREE.MeshStandardMaterial({color:'#4a4d50', roughness:.55}),
+  black:  new THREE.MeshStandardMaterial({color:'#1f2022', roughness:.4, metalness:.5}),
+  quartz: new THREE.MeshStandardMaterial({color:'#eceae4', roughness:.25}),
+  fluted: new THREE.MeshStandardMaterial({map:flutedTex, transparent:true, opacity:.78, roughness:.2}),
+  inside: new THREE.MeshStandardMaterial({color:'#cdb79a', roughness:.7}),
+  gap:    new THREE.MeshStandardMaterial({color:'#5f6265', roughness:.8}),
+  fz:     new THREE.MeshStandardMaterial({color:'#f4f5f4', roughness:.35}),
+  led:    new THREE.MeshBasicMaterial({color:'#fff1d6', toneMapped:false}),
+  lid:    new THREE.MeshBasicMaterial({color:'#7aa7c7', transparent:true, opacity:.25, depthWrite:false})
+};
+const FRUIT = ['#e8902a','#d23a2a','#f2c230','#7cab3a','#c0392b','#f39c12','#9b59b6'];
+const fruitGeo = new THREE.SphereGeometry(1,14,10);
+
+function B(x0,x1,y0,y1,z0,z1,m){ return blk(x0,x1,y0,y1,z0,z1,m,proj); }
+function freezer(){
+  const x0=(XL+XF-FZ.w)/2, x1=x0+FZ.w, zf=FZ.back+FZ.d;
+  B(x0,x1,0.02,FZ.h-0.06,FZ.back,zf,PM.fz);
+  B(x0,x1,FZ.h-0.06,FZ.h,FZ.back-0.005,zf+0.005,PM.fz);
+  B(x0,x1,FZ.h-0.062,FZ.h-0.058,zf+0.004,zf+0.006,PM.gap);
+  B(x0+FZ.w/2-0.08,x0+FZ.w/2+0.08,FZ.h-0.05,FZ.h-0.03,zf+0.005,zf+0.02,PM.gap);
+  B(x0+0.02,x0+0.10,0.06,0.12,zf,zf+0.003,PM.gap);
+  B(x0,x1,FZ.h,FZ.h+FZ.lid,FZ.back-0.01,FZ.back+0.02,PM.lid);   // open lid, to check clearance
+}
+// cabinet body with door/drawer slits on its front face. cols × rows panels; pull: 'h' | 'v' | 'notch' | 'none'
+function cab(x0,x1,y0,y1,d,m,o){
+  o=o||{}; const cols=o.cols||1, rows=o.rows||1, pull=o.pull||'h', pm=o.pullMat||PM.black;
+  B(x0,x1,y0,y1,0,d,m);
+  const cw=(x1-x0)/cols, rh=(y1-y0)/rows;
+  for(let i=1;i<cols;i++) B(x0+cw*i-0.0015,x0+cw*i+0.0015,y0+0.004,y1-0.004,d,d+0.002,PM.gap);
+  for(let j=1;j<rows;j++) B(x0+0.004,x1-0.004,y0+rh*j-0.0015,y0+rh*j+0.0015,d,d+0.002,PM.gap);
+  for(let i=0;i<cols;i++) for(let j=0;j<rows;j++){
+    const cx=x0+cw*(i+.5), top=y0+rh*(j+1);
+    if(pull==='h') B(cx-Math.min(0.10,cw*.3),cx+Math.min(0.10,cw*.3),top-0.05,top-0.035,d,d+0.016,pm);
+    if(pull==='v'){ const px=(i%2? x0+cw*i+0.04 : x0+cw*(i+1)-0.04); B(px-0.006,px+0.006,y0+rh*j+rh*.3,y0+rh*j+rh*.7,d,d+0.02,pm); }
+    if(pull==='notch') B(cx-cw*.35,cx+cw*.35,top-0.025,top-0.004,d-0.012,d+0.001,PM.gap);
+  }
+}
+function plinth(x0,x1,d){ B(x0,x1,0,0.10,0,d-0.04,PM.gap); }
+function top(x0,x1,d,m,th){ B(x0,x1,TOP-(th||0.03),TOP,0,d,m); }
+function fruits(x0,x1,y,z0,z1,n,seed){
+  const r=rng(seed||7);
+  for(let i=0;i<n;i++){
+    const s=0.03+r()*0.022, f=new THREE.Mesh(fruitGeo, new THREE.MeshStandardMaterial({color:FRUIT[Math.floor(r()*FRUIT.length)], roughness:.45}));
+    f.scale.setScalar(s); f.position.set(x0+s+r()*(x1-x0-2*s), y+s+(r()<.3?s*1.4:0), z0+s+r()*(z1-z0-2*s)); f.castShadow=true; proj.add(f);
+  }
+}
+// open-front column with pull-out wire baskets full of fruit (gaveta aramada / fruteira)
+function wireFruteira(x0,x1,y0,y1,d,n,m){
+  const t=0.018;
+  B(x0,x0+t,y0,y1,0,d,m); B(x1-t,x1,y0,y1,0,d,m); B(x0,x1,y0,y0+t,0,d,m); B(x0,x1,y1-t,y1,0,d,m); B(x0,x1,y0,y1,0,0.01,PM.inside);
+  const h=(y1-y0-2*t)/n;
+  for(let i=0;i<n;i++){
+    const by=y0+t+i*h+0.02, bx0=x0+t+0.015, bx1=x1-t-0.015, bz1=d-0.01;
+    B(bx0,bx1,by,by+0.006,0.03,bz1,PM.black);                                 // basket floor
+    [0.05,0.11].forEach(k=> B(bx0,bx1,by+k,by+k+0.006,bz1-0.006,bz1,PM.black)); // front rails
+    [bx0,bx1-0.006].forEach(x=> B(x,x+0.006,by,by+0.11,0.03,bz1,PM.black));     // side rails
+    fruits(bx0,bx1,by+0.006,0.06,bz1-0.02,5+n-i,11+i*5);
+  }
+}
+function slats(x0,x1,y0,y1,m){
+  B(x0,x1,y0,y1,0,0.012,PM.graphite);
+  for(let x=x0+0.006;x<x1-0.02;x+=0.05) B(x,x+0.03,y0,y1,0.012,0.032,m);
+}
+function shelf(x0,x1,y,d,m,led){ B(x0,x1,y-0.03,y,0,d,m); if(led) B(x0+0.03,x1-0.03,y-0.032,y-0.03,d-0.06,d-0.05,PM.led); }
+function ledUnder(x0,x1,y,d){ B(x0+0.03,x1-0.03,y-0.003,y,d-0.06,d-0.05,PM.led); }
+function crate(x0,x1,y,d){
+  B(x0,x1,y,y+0.012,0.02,d,PM.freijo); B(x0,x0+0.012,y,y+0.14,0.02,d,PM.freijo); B(x1-0.012,x1,y,y+0.14,0.02,d,PM.freijo);
+  B(x0,x1,y+0.06,y+0.10,d-0.012,d,PM.freijo); B(x0,x1,y+0.06,y+0.10,0.02,0.032,PM.freijo);
+  fruits(x0+0.015,x1-0.015,y+0.012,0.04,d-0.02,7,x0*100|0);
+}
+// black wire fruit bowl, 3 tiers hanging from a wall bar
+function hangingFruteira(cx,y0,d){
+  const ring=(r,y,z)=>{ const t=new THREE.Mesh(new THREE.TorusGeometry(r,0.004,6,40),PM.black); t.rotation.x=Math.PI/2; t.position.set(cx,y,z); proj.add(t);
+                        const b=new THREE.Mesh(new THREE.CylinderGeometry(r*.75,r*.75,0.004,24),PM.black); b.position.set(cx,y-0.07,z); proj.add(b); };
+  B(cx-0.20,cx+0.20,y0+0.62,y0+0.64,0.02,0.04,PM.black);                         // wall bar
+  B(cx-0.003,cx+0.003,y0,y0+0.64,d/2-0.003,d/2+0.003,PM.black);                  // hanging rod
+  [0,0.22,0.44].forEach((k,i)=>{ const r=0.15-i*0.025; ring(r,y0+k+0.08,d/2); fruits(cx-r*.6,cx+r*.6,y0+k+0.012,d/2-r*.6,d/2+r*.6,6-i,40+i); });
+}
+
+let DIMT=dims;   // dim() target group
+const OPTIONS = {
+  none: {name:'Sem projetado', sheet:[], build(){}, dims(){}},
+
+  classic: {
+    name:'Clássico cinza', width:XL+'→2,03',
+    sheet:['Largura 141 cm, de 62 cm a 2,03 m','Freezer no nicho aberto de 65 cm','Armário baixo 76 × 95 cm, 30 cm de profundidade, 2 portas','Painel de fundo de 95 cm a 1,50 m, cobrindo o reboco','Aéreo 141 × 90 cm, 35 cm de profundidade, de 1,50 m a 2,40 m','MDF Cinza Cristal','Passagem: 48 cm na frente do freezer, 72 cm no armário'],
+    build(){ freezer(); plinth(XF,2.03,0.30); cab(XF,2.03,0.10,TOP,0.30,PM.gray,{cols:2}); B(XL,2.03,TOP,1.50,0,0.015,PM.gray); cab(XL,2.03,1.50,2.40,0.35,PM.gray,{cols:3,pull:'h',pullMat:PM.steel||PM.black}); },
+    dims(){ dim([XL,2.46,0.35],[2.03,2.46,0.35],'141 cm',[0,1,0],[0,0.07,0]); }
+  },
+
+  aramada: {
+    name:'Fruteira aramada + torre',
+    sheet:['Largura 204 cm, de 62 cm a 2,66 m','Fruteira 70 cm: 3 gavetas aramadas sem frente, 40 cm de profundidade, tampo freijó a 95 cm','Torre de limpeza 69 cm, 30 cm de profundidade, do piso a 2,40 m (vassouras, rodo, produtos)','Painel freijó de 95 cm a 1,50 m com fita LED embaixo do aéreo','Aéreo cinza 135 × 90 cm, 35 cm de profundidade','Cinza Cristal + freijó, puxadores pretos','Passagem: 48 cm no freezer, 62 cm na fruteira, 72 cm na torre'],
+    build(){
+      const xa=1.97; freezer();
+      plinth(XF,xa,0.40); wireFruteira(XF,xa,0.10,TOP-0.03,0.40,3,PM.gray); top(XF,xa,0.42,PM.freijo);
+      plinth(xa,XR,0.30); cab(xa,XR,0.10,2.40,0.30,PM.gray,{cols:2,pull:'v'});
+      B(XL,xa,TOP,1.50,0,0.015,PM.freijo);
+      cab(XL,xa,1.50,2.40,0.35,PM.gray,{cols:3}); ledUnder(XL,xa,1.50,0.35);
+    },
+    dims(){ dim([XL,2.46,0.35],[XR,2.46,0.35],Math.round((XR-XL)*100)+' cm',[0,1,0],[0,0.07,0]);
+            dim([XF,0.04,0.44],[1.97,0.04,0.44],'fruteira 70 cm',[0,1,0],[0,0.07,0.02]);
+            dim([1.97,0.04,0.34],[XR,0.04,0.34],'torre '+Math.round((XR-1.97)*100)+' cm',[0,1,0],[0,0.07,0.02]); }
+  },
+
+  ripado: {
+    name:'Ripado freijó + prateleiras',
+    sheet:['Largura 204 cm, de 62 cm a 2,66 m','Balcão grafite 139 cm, 35 cm de profundidade, 2 gavetões + 2 portas, tampo freijó a 95 cm','Painel ripado freijó do tampo até 2,40 m, em toda a largura','2 prateleiras freijó 25 cm, a 1,60 m e 2,00 m, com LED embaixo','Fruteira: 2 caixotes de madeira na prateleira de baixo + caixote no tampo','Sem aéreo fechado: parede mais leve, sem bater a cabeça','Passagem: 48 cm no freezer, 67 cm no balcão'],
+    build(){
+      freezer(); plinth(XF,XR,0.35);
+      cab(XF,1.94,0.10,TOP-0.03,0.35,PM.graphite,{rows:2,pull:'notch'}); cab(1.94,XR,0.10,TOP-0.03,0.35,PM.graphite,{cols:2,pull:'notch'});
+      top(XF,XR,0.37,PM.freijo);
+      slats(XL,XR,TOP,2.40,PM.freijo);
+      shelf(XL,XR,1.60,0.25,PM.freijo,true); shelf(XL,XR,2.00,0.25,PM.freijo,true);
+      crate(1.40,1.75,1.60,0.24); crate(1.80,2.15,1.60,0.24); crate(2.20,2.52,TOP,0.30);
+    },
+    dims(){ dim([XL,2.46,0.04],[XR,2.46,0.04],Math.round((XR-XL)*100)+' cm',[0,1,0],[0,0.07,0]);
+            dim([XR+0.04,1.60,0.25],[XR+0.04,2.00,0.25],'40 cm',[1,0,0],[0.12,0,0]); }
+  },
+
+  teto: {
+    name:'Até o teto, branco + freijó',
+    sheet:['Ocupa a parede de 0 a 2,66 m, do piso ao teto (2,73 m)','Canto da porta de vidro: aéreo basculante de 1,80 m ao teto, 35 cm de profundidade','Coluna fruteira 60 cm, 40 cm de profundidade: 3 gavetas aramadas embaixo, nicho freijó com LED (cafeteira, micro-ondas), portas em cima','Torre de limpeza 79 cm, 30 cm de profundidade, do piso ao teto','Aéreo sobre o freezer de 1,50 m ao teto','Branco fosco + nichos em freijó, puxador cava (sem puxador aparente)','Passagem: 48 cm no freezer, 62 cm na coluna, 72 cm na torre'],
+    build(){
+      const xa=1.87; freezer();
+      cab(0,XL,1.80,H,0.35,PM.white,{rows:2,pull:'notch'});
+      cab(XL,XF,1.50,H,0.35,PM.white,{rows:2,pull:'notch'}); ledUnder(XL,XF,1.50,0.35);
+      plinth(XF,xa,0.40); wireFruteira(XF,xa,0.10,TOP,0.40,3,PM.white);
+      B(XF,xa,TOP,1.50,0,0.40,PM.white); B(XF+0.018,xa-0.018,TOP+0.018,1.50-0.018,0.015,0.41,PM.freijo);
+      B(XF+0.018,xa-0.018,TOP+0.018,1.50-0.018,0,0.40,PM.freijo); B(XF+0.03,xa-0.03,1.50-0.02,1.50-0.018,0.30,0.31,PM.led);
+      cab(XF,xa,1.50,H,0.40,PM.white,{rows:2,pull:'notch'});
+      plinth(xa,XR,0.30); cab(xa,XR,0.10,H,0.30,PM.white,{cols:2,pull:'v',pullMat:PM.freijo});
+    },
+    dims(){ dim([0,H-0.25,0.37],[XR,H-0.25,0.37],Math.round(XR*100)+' cm',[0,1,0],[0,-0.07,0]);
+            dim([0.05,1.80,0.37],[0.05,H,0.37],'93 cm',[1,0,0],[0.12,0,0]); }
+  },
+
+  salvia: {
+    name:'Verde sálvia + vidro canelado',
+    sheet:['Largura 204 cm, de 62 cm a 2,66 m','Fruteira 60 cm: 3 gavetas aramadas, 40 cm de profundidade','Balcão 79 cm, 40 cm de profundidade, 2 portas verde sálvia','Tampo branco (quartzo ou porcelanato) a 95 cm','Aéreo 204 × 90 cm, 35 cm: portas laterais verde sálvia, 2 portas centrais em vidro canelado com perfil preto e LED interno','Puxadores pretos finos','Passagem: 48 cm no freezer, 62 cm no balcão'],
+    build(){
+      const xa=1.87; freezer();
+      plinth(XF,XR,0.40); wireFruteira(XF,xa,0.10,TOP-0.02,0.40,3,PM.sage);
+      cab(xa,XR,0.10,TOP-0.02,0.40,PM.sage,{cols:2,pull:'v'}); top(XF,XR,0.42,PM.quartz,0.02);
+      B(XL,XR,TOP,1.50,0,0.012,PM.white);
+      const uw=(XR-XL)/4;
+      cab(XL,XL+uw,1.50,2.40,0.35,PM.sage,{pull:'v'}); cab(XR-uw,XR,1.50,2.40,0.35,PM.sage,{pull:'v'});
+      // glass doors: black frame + fluted glass, lit shelves inside
+      B(XL+uw,XR-uw,1.50,2.40,0,0.33,PM.sage);
+      B(XL+uw+0.02,XR-uw-0.02,1.52,2.38,0.30,0.33,PM.inside);
+      [1.80,2.10].forEach(y=>{ B(XL+uw+0.02,XR-uw-0.02,y,y+0.018,0.02,0.32,PM.white); B(XL+uw+0.04,XR-uw-0.04,y-0.003,y,0.28,0.29,PM.led); });
+      [[XL+uw,XL+2*uw],[XL+2*uw,XR-uw]].forEach(([a,b])=>{
+        B(a,b,1.50,2.40,0.33,0.35,PM.black); B(a+0.02,b-0.02,1.52,2.38,0.348,0.352,PM.fluted);
+      });
+      ledUnder(XL,XR,1.50,0.35);
+    },
+    dims(){ dim([XL,2.46,0.35],[XR,2.46,0.35],Math.round((XR-XL)*100)+' cm',[0,1,0],[0,0.07,0]); }
+  },
+
+  painel: {
+    name:'Painel freijó + fruteira suspensa',
+    sheet:['Largura 204 cm, de 62 cm a 2,66 m','Painel freijó do piso a 2,40 m, em toda a largura (cobre o reboco e o azulejo)','Balcão raso 139 cm, 25 cm de profundidade, 4 portas grafite, tampo a 90 cm','Fruteira de parede: 3 cestos de arame preto pendurados numa barra, sobre o balcão','Prateleira freijó 25 cm sobre o freezer (a 1,55 m) e nichos de 25 cm à direita','Mais leve e com a maior passagem','Passagem: 48 cm no freezer, 77 cm no balcão'],
+    build(){
+      freezer();
+      B(XL,XR,0,2.40,0,0.018,PM.freijo);
+      B(XF,XR,0,0.10,0.018,0.21,PM.gap); cab(XF,XR,0.10,0.90,0.25,PM.graphite,{cols:4,pull:'notch'}); B(XF,XR,0.88,0.90,0,0.26,PM.freijo);
+      hangingFruteira(1.55,1.00,0.25);
+      shelf(XL,XF,1.55,0.25,PM.freijo,true);
+      cab(1.95,XR,1.55,2.40,0.25,PM.graphite,{cols:2,pull:'notch'});
+      shelf(1.95,XR,1.42,0.25,PM.freijo,true); crate(2.05,2.40,1.15,0.22);
+    },
+    dims(){ dim([XL,2.46,0.04],[XR,2.46,0.04],Math.round((XR-XL)*100)+' cm',[0,1,0],[0,0.07,0]); }
+  }
+};
+
+function clearGroup(g){ while(g.children.length){ const o=g.children.pop(); o.traverse(c=>{ if(c.geometry&&c.geometry!==fruitGeo) c.geometry.dispose(); if(c.material&&c.material.map&&c.material.map.image&&c.material.map.image.tagName==='CANVAS'&&c.isSprite) c.material.map.dispose(); }); } }
+let currentProj='aramada', fontsOk=false;
+function buildProj(key){
+  currentProj=key; const o=OPTIONS[key];
+  clearGroup(proj); clearGroup(projDims);
+  o.build();
+  if(fontsOk){
+    DIMT=projDims;
+    if(key!=='none'){
+      // depth + passage in front of the freezer, common to all options
+      const zf=FZ.back+FZ.d;
+      dim([(XL+XF)/2,0.03,zf],[(XL+XF)/2,0.03,CORR],'passagem '+Math.round((CORR-zf)*100)+' cm',[1,0,0],[0.18,0.07,0]);
+      dim([XL,0.03,zf+0.02],[XF,0.03,zf+0.02],'nicho freezer 65 cm',[0,1,0],[0,0.07,0.02]);
+    }
+    o.dims(); DIMT=dims;
+  }
+  patchDims.visible = key==='none';
+  document.getElementById('projSheet').innerHTML = o.sheet.length
+    ? o.sheet.map(t=>'<div>'+t+'</div>').join('') + '<div>Freezer Midea MDRC151FZD013: 54,5 L × 49,5 P × 85 A cm, tampa abre para cima</div>'
+    : '<div>Parede como está hoje</div>';
+  document.getElementById('projName').textContent = o.name;
+}
+
+const patchDims = new THREE.Group(); scene.add(patchDims);
 function buildDims(){
   const z=0.05;
   // measured
@@ -430,26 +614,27 @@ function buildDims(){
   dim([TANQ_D,TANQ_H+0.03,CORR+0.25],[KIT_X0,TANQ_H+0.03,CORR+0.25],'~1,0 m',[0,1,0],[0,0.07,0],true);
   dim([DOOR_X0,DOOR_H+0.12,z],[DOOR_X1,DOOR_H+0.12,z],'96 cm',[0,1,0],[0,0.07,0]);
   // estimated
+  DIMT=patchDims;
   dim([PATCH.x0,PATCH.y1+0.08,z],[PATCH.x1,PATCH.y1+0.08,z],'~128 cm',[0,1,0],[0,0.07,0],true);
   dim([PATCH.x1+0.08,PATCH.y0,z],[PATCH.x1+0.08,PATCH.y1,z],'~81 cm',[1,0,0],[0.15,0,0],true);
   dim([PATCH.x0+0.15,0,z],[PATCH.x0+0.15,PATCH.y0,z],'~1,23 m',[1,0,0],[0.17,0,0],true);
-  // projetado
-  const pd0=dims.children.length;
-  dim([PJ.x0,PJ.upY1+0.06,PJ.upD],[PJ.x1,PJ.upY1+0.06,PJ.upD],'projetado 141 cm',[0,1,0],[0,0.07,0]);
-  dim([PJ.x0,0.03,PJ.deep+0.02],[PJ.fzX1,0.03,PJ.deep+0.02],'nicho 65 cm',[0,1,0],[0,0.07,0.02]);
-  dim([PJ.fzX1+0.03,0,PJ.shallow+0.02],[PJ.fzX1+0.03,PJ.top,PJ.shallow+0.02],'95 cm',[1,0,0],[0.12,0,0]);
-  dim([PJ.x0-0.03,0,PJ.deep],[PJ.x0-0.03,FZ.h,PJ.deep],'freezer 85 cm',[1,0,0],[-0.17,0,0]);
-  dim([PJ.x0-0.03,FZ.h,FZ.back],[PJ.x0-0.03,PJ.upY0,FZ.back],'tampa aberta ~1,30 m',[1,0,0],[-0.22,0,0],true);
-  dim([PJ.x1+0.04,PJ.upY0,PJ.upD],[PJ.x1+0.04,PJ.upY1,PJ.upD],'90 cm',[1,0,0],[0.12,0,0]);
-  dim([PJ.x1-0.25,PJ.upY0-0.02,0],[PJ.x1-0.25,PJ.upY0-0.02,PJ.upD],'35 cm',[1,0,0],[0.1,-0.06,0]);
-  dim([(PJ.x0+PJ.fzX1)/2,0.03,PJ.deep],[(PJ.x0+PJ.fzX1)/2,0.03,CORR],'passagem '+Math.round((CORR-PJ.deep)*100)+' cm',[1,0,0],[0.18,0.07,0]);
-  dim([PJ.x1-0.25,0.03,PJ.shallow],[PJ.x1-0.25,0.03,CORR],'passagem 72 cm',[1,0,0],[0.18,0.07,0]);
-  dims.children.splice(pd0).forEach(o=> projDims.add(o));
+  DIMT=dims;
   dim([0.03,DOOR_H+0.06,GLASS_Z0],[0.03,DOOR_H+0.06,GLASS_Z1],'porta ~80 cm',[0,1,0],[0.02,0.07,0],true);
 }
 const fontReady = (document.fonts && document.fonts.load) ? Promise.race([document.fonts.load('700 44px Kalam'), new Promise(r=>setTimeout(r,1500))]) : Promise.resolve();
-fontReady.catch(()=>{}).then(buildDims);
-document.getElementById('dims').addEventListener('change', e=> { dims.visible=e.target.checked; projDims.visible=e.target.checked && document.getElementById('proj').checked; });
+fontReady.catch(()=>{}).then(()=>{ buildDims(); fontsOk=true; buildProj(currentProj); });
+document.getElementById('dims').addEventListener('change', e=> { dims.visible=projDims.visible=e.target.checked; patchDims.visible=e.target.checked && currentProj==='none'; });
+const pq=new URLSearchParams(location.search).get('proj');
+buildProj(OPTIONS[pq]?pq:currentProj);
+(function(){
+  const wrap=document.querySelector('[data-group="proj"]');
+  wrap.querySelectorAll('button').forEach(b=> b.setAttribute('aria-pressed', String(b.dataset.v===currentProj)));
+  wrap.addEventListener('click', function(e){
+    const b=e.target.closest('button'); if(!b) return;
+    wrap.querySelectorAll('button').forEach(x=> x.setAttribute('aria-pressed', String(x===b)));
+    buildProj(b.dataset.v);
+  });
+})();
 
 /* ---------- controls & views ---------- */
 const controls = new THREE.OrbitControls(camera, renderer.domElement);
