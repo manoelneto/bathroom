@@ -432,7 +432,9 @@ function cab(x0,x1,y0,y1,d,m,o){
     if(pull==='notch') B(cx-cw*.35,cx+cw*.35,top-0.025,top-0.004,d-0.012,d+0.001,PM.gap);
   }
 }
-function plinth(x0,x1,d){ B(x0,x1,0,0.10,0,d-0.04,PM.gap); }
+// wall-hung: no plinth, units start SUSP above the floor, with a soft LED strip underneath
+const SUSP=0.15;
+function plinth(x0,x1,d){ B(x0+0.03,x1-0.03,SUSP-0.003,SUSP,d-0.08,d-0.07,PM.led); }
 function top(x0,x1,d,m,th){ B(x0,x1,TOP-(th||0.03),TOP,0,d,m); }
 function fruits(x0,x1,y,z0,z1,n,seed){
   const r=rng(seed||7);
@@ -493,13 +495,13 @@ const OPTIONS = {
     sheet:['Largura 204 cm, de 62 cm a 2,66 m','Fruteira 70 cm: 3 gavetas aramadas sem frente, 40 cm de profundidade, tampo freijó (42 cm) a 95 cm',
                 '<span class="est">Forno elétrico de bancada fixo sobre a fruteira: ~55 L × 42 P × 34 A cm (classe 45 L), confirme o modelo</span>',
                 '<span class="est">Folga do forno até o aéreo: ~20 cm; veja no manual a folga mínima de ventilação</span>',
-                'Tomada para o forno atrás da fruteira, acima do tampo, em circuito próprio','Torre de limpeza 69 cm, 30 cm de profundidade, do piso a 2,40 m (vassouras, rodo, produtos)','Painel freijó de 95 cm a 1,50 m com fita LED embaixo do aéreo','Aéreo cinza 135 × 90 cm, 35 cm de profundidade','Cinza Cristal + freijó, puxadores pretos','Passagem: 48 cm no freezer, 62 cm na fruteira, 72 cm na torre',
+                'Tomada para o forno atrás da fruteira, acima do tampo, em circuito próprio','Torre de limpeza 69 cm, 30 cm de profundidade, suspensa de 15 cm a 2,40 m (vassouras, rodo, produtos)','Painel freijó de 95 cm a 1,50 m com fita LED embaixo do aéreo','Aéreo cinza 135 × 90 cm, 35 cm de profundidade','Cinza Cristal + freijó, puxadores pretos','Passagem: 48 cm no freezer, 62 cm na fruteira, 72 cm na torre',
                 '<b>Distâncias na parede</b> (a partir da parede da porta de vidro):','0 → 62 cm: canto livre (passagem da porta de vidro)','62 → 127 cm: nicho do freezer (65 cm)','127 → 197 cm: fruteira (70 cm)','197 → 266 cm: torre (69 cm)','266 → 271 cm: folga de 5 cm até o batente da porta de 96 cm','Do fim do projetado à parede do fundo: 108 cm (porta + batentes)',
-                '<b>Alturas</b> (a partir do piso):','Rodapé: 0 → 10 cm','Gavetas aramadas: 10 → 92 cm (3 cestos de ~27 cm)','Tampo freijó: 92 → 95 cm','Forno: 96,5 → 130,5 cm, 7,5 cm de cada lado no tampo','Freezer: 0 → 85 cm; tampa aberta até ~1,30 m','Painel freijó: 95 → 150 cm','Aéreo: 150 → 240 cm; do aéreo ao teto: 33 cm','Torre: 0 → 240 cm; da torre ao teto: 33 cm'],
+                '<b>Alturas</b> (a partir do piso):','Móvel suspenso, sem rodapé: 15 cm livres do piso, com fita LED embaixo','Gavetas aramadas: 15 → 92 cm (3 cestos de ~25 cm)','Tampo freijó: 92 → 95 cm','Forno: 96,5 → 130,5 cm, 7,5 cm de cada lado no tampo','Freezer: 0 → 85 cm; tampa aberta até ~1,30 m','Painel freijó: 95 → 150 cm','Aéreo: 150 → 240 cm; do aéreo ao teto: 33 cm','Torre: 15 → 240 cm; da torre ao teto: 33 cm'],
     build(){
       const xa=1.97; freezer();
-      plinth(XF,xa,0.40); wireFruteira(XF,xa,0.10,TOP-0.03,0.40,3,PM.gray); top(XF,xa,0.42,PM.freijo);
-      plinth(xa,XR,0.30); cab(xa,XR,0.10,2.40,0.30,PM.gray,{cols:2,pull:'v'});
+      plinth(XF,xa,0.40); wireFruteira(XF,xa,SUSP,TOP-0.03,0.40,3,PM.gray); top(XF,xa,0.42,PM.freijo);
+      plinth(xa,XR,0.30); cab(xa,XR,SUSP,2.40,0.30,PM.gray,{cols:2,pull:'v'});
       B(XL,xa,TOP,1.50,0,0.015,PM.freijo);
       cab(XL,xa,1.50,2.40,0.35,PM.gray,{cols:3}); ledUnder(XL,xa,1.50,0.35);
       oven(XF,xa);
@@ -507,22 +509,22 @@ const OPTIONS = {
     dims(){
       const xa=1.97, ox=(XF+xa)/2-OVEN.w/2, oy=TOP+0.015;
       commonDims(xa,0.30);
-      chainY([0,0.10,TOP,oy+OVEN.h,1.50],XF+0.03,0.44,-0.21,[false,false,true,true]);
+      chainY([0,SUSP,TOP,oy+OVEN.h,1.50],XF+0.03,0.44,-0.21,[false,false,true,true]);
       chainX([XF,ox,ox+OVEN.w,xa],oy+OVEN.h+0.05,0.44,0.06);
-      chainY([0,2.40,H],XR+0.05,0.31,0.14);
+      chainY([0,SUSP,2.40,H],XR+0.05,0.31,0.14);
     }
   },
 
   // ---- variants of the same format: freezer niche | wire-basket fruteira column | tall cabinet, oven, uppers ----
   quente: {
     name:'Torre quente com forno embutido',
-    sheet:['Largura 204 cm, de 62 cm a 2,66 m','Fruteira 70 cm com 3 gavetas aramadas, tampo freijó livre para apoio (cafeteira, fruteira de mesa)','Torre quente 69 cm, 45 cm de profundidade: portas embaixo, nicho do forno de 95 cm a 1,45 m, portas em cima até 2,40 m','<span class="est">Nicho do forno: 69 × 50 cm, deixa ~5 cm de folga em cima e ~7 cm de cada lado</span>','Forno na altura dos olhos, sem abaixar e sem ficar embaixo do aéreo','Aéreo cinza 135 × 90 cm sobre o freezer e a fruteira','Passagem: 48 cm no freezer, 62 cm na fruteira, 57 cm na torre',
+    sheet:['Largura 204 cm, de 62 cm a 2,66 m','Fruteira 70 cm com 3 gavetas aramadas, tampo freijó livre para apoio (cafeteira, fruteira de mesa)','Torre quente 69 cm, 45 cm de profundidade, suspensa a 15 cm do piso: portas embaixo, nicho do forno de 95 cm a 1,45 m, portas em cima até 2,40 m','<span class="est">Nicho do forno: 69 × 50 cm, deixa ~5 cm de folga em cima e ~7 cm de cada lado</span>','Forno na altura dos olhos, sem abaixar e sem ficar embaixo do aéreo','Aéreo cinza 135 × 90 cm sobre o freezer e a fruteira','Passagem: 48 cm no freezer, 62 cm na fruteira, 57 cm na torre',
                 '<b>Distâncias na parede</b> (a partir da parede da porta de vidro):','0 → 62 cm: canto livre (passagem da porta de vidro)','62 → 127 cm: nicho do freezer (65 cm)','127 → 197 cm: fruteira (70 cm)','197 → 266 cm: torre quente (69 cm)','266 → 271 cm: folga de 5 cm até o batente da porta de 96 cm','Do fim do projetado à parede do fundo: 108 cm',
-                '<b>Alturas</b> (a partir do piso):','Rodapé: 0 → 10 cm','Gavetas aramadas: 10 → 92 cm; tampo: 92 → 95 cm','Torre: portas 10 → 95 cm, nicho do forno 95 → 145 cm, portas 145 → 240 cm','Forno: 96,8 → 130,8 cm; ~12 cm livres em cima, 7 cm de cada lado','Freezer: 0 → 85 cm; tampa aberta até ~1,30 m','Painel freijó: 95 → 150 cm; aéreo 150 → 240 cm','Do aéreo e da torre ao teto: 33 cm'],
+                '<b>Alturas</b> (a partir do piso):','Móvel suspenso, sem rodapé: 15 cm livres do piso, com fita LED embaixo','Gavetas aramadas: 15 → 92 cm; tampo: 92 → 95 cm','Torre: portas 15 → 95 cm, nicho do forno 95 → 145 cm, portas 145 → 240 cm','Forno: 96,8 → 130,8 cm; ~12 cm livres em cima, 7 cm de cada lado','Freezer: 0 → 85 cm; tampa aberta até ~1,30 m','Painel freijó: 95 → 150 cm; aéreo 150 → 240 cm','Do aéreo e da torre ao teto: 33 cm'],
     build(){
       const xa=1.97, td=0.45; freezer();
-      plinth(XF,xa,0.40); wireFruteira(XF,xa,0.10,TOP-0.03,0.40,3,PM.gray); top(XF,xa,0.42,PM.freijo);
-      plinth(xa,XR,td); cab(xa,XR,0.10,TOP,td,PM.gray,{cols:2});
+      plinth(XF,xa,0.40); wireFruteira(XF,xa,SUSP,TOP-0.03,0.40,3,PM.gray); top(XF,xa,0.42,PM.freijo);
+      plinth(xa,XR,td); cab(xa,XR,SUSP,TOP,td,PM.gray,{cols:2});
       const t=0.018; B(xa,xa+t,TOP,1.45,0,td,PM.gray); B(XR-t,XR,TOP,1.45,0,td,PM.gray); B(xa,XR,TOP,TOP+t,0,td,PM.freijo); B(xa,XR,1.45-t,1.45,0,td,PM.gray); B(xa,XR,TOP,1.45,0,0.01,PM.freijo);
       cab(xa,XR,1.45,2.40,td,PM.gray,{cols:2,pull:'v'});
       B(XL,xa,TOP,1.50,0,0.015,PM.freijo);
@@ -532,8 +534,8 @@ const OPTIONS = {
     dims(){
       const xa=1.97, t=0.018, oy=TOP+t, ox=(xa+XR)/2-OVEN.w/2;
       commonDims(xa,0.45);
-      chainY([0,0.10,TOP,1.50],XF+0.03,0.44,-0.12);
-      chainY([0,TOP,1.45,2.40,H],XR+0.05,0.46,0.14);
+      chainY([0,SUSP,TOP,1.50],XF+0.03,0.44,-0.12);
+      chainY([0,SUSP,TOP,1.45,2.40,H],XR+0.05,0.46,0.14);
       chainY([TOP+t,oy+OVEN.h,1.45-t],xa+0.03,0.47,-0.12,[true,true]);
       chainX([xa,ox,ox+OVEN.w,XR],1.45+0.04,0.47,0.06);
       dim([XR-0.25,0.03,0.45],[XR-0.25,0.03,CORR],'passagem 57 cm',[1,0,0],[0.18,0.07,0]);
