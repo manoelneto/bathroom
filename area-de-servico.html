@@ -96,6 +96,7 @@ summary{cursor:pointer;font-size:14px;font-weight:600}
       </div>
     </fieldset>
     <label class="check"><input type="checkbox" id="open"> Ver por dentro (sem portas, com medidas internas)</label>
+    <label class="check"><input type="checkbox" id="wood"> Painel amadeirado completo (atrás do freezer, da linha suspensa de 15 cm até o aéreo)</label>
     <label class="check"><input type="checkbox" id="opp" checked> Mostrar tanque e bancada da cozinha</label>
     <fieldset>
       <legend>Medidas</legend>
@@ -539,7 +540,7 @@ const OPTIONS = {
       const xa=1.97; freezer();
       plinth(XF,xa,0.40); wireFruteira(XF,xa,SUSP,TOP-0.03,0.40,3,PM.gray); top(XF,xa,0.42,PM.freijo);
       plinth(xa,XR,0.30); cab(xa,XR,SUSP,2.40,0.30,PM.gray,{cols:2,pull:'v',shelves:[1.90],divide:false});
-      B(XL,xa,TOP,1.50,0,0.015,PM.freijo);
+      woodPanel(xa);
       cab(XL,xa,1.50,2.40,0.35,PM.gray,{cols:2,pullAt:'bottom',shelves:[1.80,2.10]}); ledUnder(XL,xa,1.50,0.35);
       oven(XF,xa);
     },
@@ -566,7 +567,7 @@ const OPTIONS = {
       plinth(xa,XR,td); cab(xa,XR,SUSP,TOP,td,PM.gray,{cols:2});
       const t=0.018; B(xa,xa+t,TOP,1.45,0,td,PM.gray); B(XR-t,XR,TOP,1.45,0,td,PM.gray); B(xa,XR,TOP,TOP+t,0,td,PM.freijo); B(xa,XR,1.45-t,1.45,0,td,PM.gray); B(xa,XR,TOP,1.45,0,0.01,PM.freijo);
       cab(xa,XR,1.45,2.40,td,PM.gray,{cols:2,pull:'v',shelves:[1.92],divide:false});
-      B(XL,xa,TOP,1.50,0,0.015,PM.freijo);
+      woodPanel(xa);
       cab(XL,xa,1.50,2.40,0.35,PM.gray,{cols:2,pullAt:'bottom',shelves:[1.80,2.10]}); ledUnder(XL,xa,1.50,0.35);
       oven(xa,XR,TOP+t-0.015);
     },
@@ -600,6 +601,12 @@ function cabDims(){
     for(let i=0;i<cols;i++){ const a=c.x0+w*i+(i?c.t/2:c.t), b=c.x0+w*(i+1)-(i<cols-1?c.t/2:c.t);
       dim([a,yi,c.d*0.6],[b,yi,c.d*0.6],cm(b-a),[0,1,0],[0,0.05,0]); }
   });
+}
+// freijó back panel between the top and the uppers; with 'Painel amadeirado completo' it also
+// runs down behind the freezer to the 15 cm line of the wall-hung units, so the wood fills the whole middle of the wall
+function woodPanel(xa){
+  if(document.getElementById('wood').checked) B(XL,XF,SUSP,1.50,0,0.015,PM.freijo), B(XF,xa,TOP,1.50,0,0.015,PM.freijo);
+  else B(XL,xa,TOP,1.50,0,0.015,PM.freijo);
 }
 function buildProj(key){
   currentProj=key; const o=OPTIONS[key];
@@ -636,6 +643,7 @@ function buildDims(){
 }
 const fontReady = (document.fonts && document.fonts.load) ? Promise.race([document.fonts.load('700 44px Kalam'), new Promise(r=>setTimeout(r,1500))]) : Promise.resolve();
 fontReady.catch(()=>{}).then(()=>{ buildDims(); fontsOk=true; buildProj(currentProj); });
+document.getElementById('wood').addEventListener('change', ()=> buildProj(currentProj));
 document.getElementById('open').addEventListener('change', e=> { if(DOORS) DOORS.visible=!e.target.checked; DG.inside.visible=e.target.checked; });
 const DTOG={dSize:'size',dMod:'mod',dDoors:'doors',dHeight:'height',dOven:'oven',dDepth:'depth'};
 function applyDimToggles(){
@@ -646,6 +654,7 @@ function applyDimToggles(){
 }
 Object.keys(DTOG).concat(['dRoom']).forEach(id=> document.getElementById(id).addEventListener('change', applyDimToggles));
 applyDimToggles();
+if(new URLSearchParams(location.search).get('wood')) document.getElementById('wood').checked=true;
 if(new URLSearchParams(location.search).get('open')) document.getElementById('open').checked=true;
 const pq=new URLSearchParams(location.search).get('proj');
 buildProj(OPTIONS[pq]?pq:currentProj);
