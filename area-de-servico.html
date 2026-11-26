@@ -91,7 +91,12 @@ summary{cursor:pointer;font-size:14px;font-weight:600}
       <legend>Projetado</legend>
       <div class="seg" data-group="proj">
         <button data-v="none" aria-pressed="false">Sem projetado</button>
-        <button data-v="aramada" aria-pressed="true">Fruteira aramada + torre + forno</button>
+        <button data-v="aramada" aria-pressed="true">1. Fruteira aramada + torre + forno</button>
+        <button data-v="teto" aria-pressed="false">2. Até o teto</button>
+        <button data-v="quente" aria-pressed="false">3. Torre quente (forno embutido)</button>
+        <button data-v="dupla" aria-pressed="false">4. Fruteira dupla</button>
+        <button data-v="invertida" aria-pressed="false">5. Torre ao lado do freezer</button>
+        <button data-v="madeira" aria-pressed="false">6. Freijó + grafite</button>
       </div>
     </fieldset>
     <label class="check"><input type="checkbox" id="opp" checked> Mostrar tanque e bancada da cozinha</label>
@@ -396,6 +401,7 @@ const PM = {
   gray:   new THREE.MeshStandardMaterial({color:'#d1d2d6', roughness:.65}),     // MDF Cinza Cristal
   freijo: new THREE.MeshStandardMaterial({map:freijoTex, roughness:.6}),
   graphite:new THREE.MeshStandardMaterial({color:'#4a4d50', roughness:.55}),
+  white:  new THREE.MeshStandardMaterial({color:'#f4f3ef', roughness:.35}),
   black:  new THREE.MeshStandardMaterial({color:'#1f2022', roughness:.4, metalness:.5}),
   inside: new THREE.MeshStandardMaterial({color:'#cdb79a', roughness:.7}),
   gap:    new THREE.MeshStandardMaterial({color:'#5f6265', roughness:.8}),
@@ -455,9 +461,10 @@ function wireFruteira(x0,x1,y0,y1,d,n,m){
 function ledUnder(x0,x1,y,d){ B(x0+0.03,x1-0.03,y-0.003,y,d-0.06,d-0.05,PM.led); }
 // countertop electric oven (~45 L class): black body, dark glass door, control panel on the right
 const OVEN = {w:0.55, d:0.42, h:0.34};
-function oven(x0,x1){
-  const cx=(x0+x1)/2, ox0=cx-OVEN.w/2, ox1=cx+OVEN.w/2, y0=TOP+0.015, y1=y0+OVEN.h, zf=OVEN.d;
-  [ox0+0.04,ox1-0.06].forEach(x=> B(x,x+0.02,TOP,y0,0.04,0.06,PM.black));            // feet
+function oven(x0,x1,base){
+  base=base||TOP;
+  const cx=(x0+x1)/2, ox0=cx-OVEN.w/2, ox1=cx+OVEN.w/2, y0=base+0.015, y1=y0+OVEN.h, zf=OVEN.d;
+  [ox0+0.04,ox1-0.06].forEach(x=> B(x,x+0.02,base,y0,0.04,0.06,PM.black));            // feet
   B(ox0,ox1,y0,y1,0.01,zf,PM.black);
   const glass=new THREE.MeshStandardMaterial({color:'#121416', roughness:.08, metalness:.3});
   B(ox0+0.025,ox1-0.15,y0+0.04,y1-0.06,zf,zf+0.004,glass);
@@ -474,7 +481,7 @@ const OPTIONS = {
     name:'Fruteira aramada + torre + forno',
     sheet:['Largura 204 cm, de 62 cm a 2,66 m','Fruteira 70 cm: 3 gavetas aramadas sem frente, 40 cm de profundidade, tampo freijó (42 cm) a 95 cm',
                 '<span class="est">Forno elétrico de bancada fixo sobre a fruteira: ~55 L × 42 P × 34 A cm (classe 45 L), confirme o modelo</span>',
-                '<span class="est">Folga do forno até o aéreo: ~19 cm; veja no manual a folga mínima de ventilação</span>',
+                '<span class="est">Folga do forno até o aéreo: ~20 cm; veja no manual a folga mínima de ventilação</span>',
                 'Tomada para o forno atrás da fruteira, acima do tampo, em circuito próprio','Torre de limpeza 69 cm, 30 cm de profundidade, do piso a 2,40 m (vassouras, rodo, produtos)','Painel freijó de 95 cm a 1,50 m com fita LED embaixo do aéreo','Aéreo cinza 135 × 90 cm, 35 cm de profundidade','Cinza Cristal + freijó, puxadores pretos','Passagem: 48 cm no freezer, 62 cm na fruteira, 72 cm na torre'],
     build(){
       const xa=1.97; freezer();
@@ -490,6 +497,91 @@ const OPTIONS = {
             const ox=(XF+1.97)/2-OVEN.w/2;
             dim([ox,TOP+OVEN.h+0.05,OVEN.d],[ox+OVEN.w,TOP+OVEN.h+0.05,OVEN.d],'forno ~55 cm',[0,1,0],[0,0.06,0],true);
             dim([1.97-0.04,TOP+0.015+OVEN.h,0.40],[1.97-0.04,1.50,0.40],'folga ~'+Math.round((1.50-TOP-0.015-OVEN.h)*100)+' cm',[1,0,0],[0.14,0,0],true); }
+  },
+
+  // ---- variants of the same format: freezer niche | wire-basket fruteira column | tall cabinet, oven, uppers ----
+  teto: {
+    name:'Fruteira + torre até o teto',
+    sheet:['Mesmo desenho da fruteira aramada, indo até o teto (2,73 m)','Largura 266 cm: aproveita também o canto da porta de vidro, com aéreo basculante de 1,80 m ao teto','Fruteira 70 cm com 3 gavetas aramadas, tampo freijó a 95 cm, forno em cima','Torre de limpeza 69 cm, 30 cm de profundidade, do piso ao teto','Aéreo de 1,50 m ao teto em 2 alturas (porta de baixo + basculante em cima)','Cinza Cristal + freijó','Passagem: 48 cm no freezer, 62 cm na fruteira, 72 cm na torre'],
+    build(){
+      const xa=1.97; freezer();
+      plinth(XF,xa,0.40); wireFruteira(XF,xa,0.10,TOP-0.03,0.40,3,PM.gray); top(XF,xa,0.42,PM.freijo);
+      plinth(xa,XR,0.30); cab(xa,XR,0.10,H,0.30,PM.gray,{cols:2,pull:'v'});
+      B(XL,xa,TOP,1.50,0,0.015,PM.freijo);
+      cab(XL,xa,1.50,2.30,0.35,PM.gray,{cols:3}); cab(XL,xa,2.30,H,0.35,PM.gray,{cols:3,pull:'none'}); ledUnder(XL,xa,1.50,0.35);
+      cab(0,XL,1.80,H,0.35,PM.gray,{pull:'none'});
+      oven(XF,xa);
+    },
+    dims(){ dim([0,H-0.06,0.37],[XR,H-0.06,0.37],Math.round(XR*100)+' cm',[0,1,0],[0,-0.07,0]);
+            dim([XF,0.04,0.44],[1.97,0.04,0.44],'fruteira 70 cm',[0,1,0],[0,0.07,0.02]);
+            dim([0.05,1.80,0.37],[0.05,H,0.37],'93 cm',[1,0,0],[0.12,0,0]); }
+  },
+
+  quente: {
+    name:'Torre quente com forno embutido',
+    sheet:['Largura 204 cm, de 62 cm a 2,66 m','Fruteira 70 cm com 3 gavetas aramadas, tampo freijó livre para apoio (cafeteira, fruteira de mesa)','Torre quente 69 cm, 45 cm de profundidade: portas embaixo, nicho do forno de 95 cm a 1,45 m, portas em cima até 2,40 m','<span class="est">Nicho do forno: 69 × 50 cm, deixa ~5 cm de folga em cima e ~7 cm de cada lado</span>','Forno na altura dos olhos, sem abaixar e sem ficar embaixo do aéreo','Aéreo cinza 135 × 90 cm sobre o freezer e a fruteira','Passagem: 48 cm no freezer, 62 cm na fruteira, 57 cm na torre'],
+    build(){
+      const xa=1.97, td=0.45; freezer();
+      plinth(XF,xa,0.40); wireFruteira(XF,xa,0.10,TOP-0.03,0.40,3,PM.gray); top(XF,xa,0.42,PM.freijo);
+      plinth(xa,XR,td); cab(xa,XR,0.10,TOP,td,PM.gray,{cols:2});
+      const t=0.018; B(xa,xa+t,TOP,1.45,0,td,PM.gray); B(XR-t,XR,TOP,1.45,0,td,PM.gray); B(xa,XR,TOP,TOP+t,0,td,PM.freijo); B(xa,XR,1.45-t,1.45,0,td,PM.gray); B(xa,XR,TOP,1.45,0,0.01,PM.freijo);
+      cab(xa,XR,1.45,2.40,td,PM.gray,{cols:2,pull:'v'});
+      B(XL,xa,TOP,1.50,0,0.015,PM.freijo);
+      cab(XL,xa,1.50,2.40,0.35,PM.gray,{cols:3}); ledUnder(XL,xa,1.50,0.35);
+      oven(xa,XR,TOP+t-0.015);
+    },
+    dims(){ dim([XL,2.46,0.45],[XR,2.46,0.45],Math.round((XR-XL)*100)+' cm',[0,1,0],[0,0.07,0]);
+            dim([1.97,0.04,0.49],[XR,0.04,0.49],'torre quente 69 cm',[0,1,0],[0,0.07,0.02]);
+            dim([XR+0.04,TOP,0.45],[XR+0.04,1.45,0.45],'nicho 50 cm',[1,0,0],[0.14,0,0]);
+            dim([XR-0.25,0.03,0.45],[XR-0.25,0.03,CORR],'passagem 57 cm',[1,0,0],[0.18,0.07,0]); }
+  },
+
+  dupla: {
+    name:'Fruteira dupla, sem torre',
+    sheet:['Largura 204 cm, de 62 cm a 2,66 m','Duas colunas aramadas: frutas (70 cm, 3 cestos) e legumes, batata e cebola (69 cm, 4 cestos mais baixos)','Tampo freijó contínuo a 95 cm, 42 cm de profundidade','Forno sobre a coluna de frutas; a outra metade do tampo fica livre','Aéreo cinza 204 × 90 cm com 4 portas e LED embaixo','Sem torre de limpeza: vassouras precisam de outro lugar','Passagem: 48 cm no freezer, 62 cm no balcão'],
+    build(){
+      const xa=1.97; freezer();
+      plinth(XF,XR,0.40); wireFruteira(XF,xa,0.10,TOP-0.03,0.40,3,PM.gray); wireFruteira(xa,XR,0.10,TOP-0.03,0.40,4,PM.gray);
+      top(XF,XR,0.42,PM.freijo);
+      B(XL,XR,TOP,1.50,0,0.015,PM.freijo);
+      cab(XL,XR,1.50,2.40,0.35,PM.gray,{cols:4}); ledUnder(XL,XR,1.50,0.35);
+      oven(XF,xa);
+    },
+    dims(){ dim([XL,2.46,0.35],[XR,2.46,0.35],Math.round((XR-XL)*100)+' cm',[0,1,0],[0,0.07,0]);
+            dim([XF,0.04,0.44],[1.97,0.04,0.44],'frutas 70 cm',[0,1,0],[0,0.07,0.02]);
+            dim([1.97,0.04,0.44],[XR,0.04,0.44],'legumes 69 cm',[0,1,0],[0,0.07,0.02]); }
+  },
+
+  invertida: {
+    name:'Torre ao lado do freezer',
+    sheet:['Largura 204 cm, de 62 cm a 2,66 m','Torre de limpeza 69 cm logo depois do freezer, 30 cm de profundidade, do piso a 2,40 m','Fruteira 70 cm com 3 gavetas aramadas perto da porta de 96 cm, tampo freijó a 95 cm, forno em cima','A torre fica de frente para quem vem da cozinha; a fruteira e o forno ficam no caminho da porta','Aéreos de 1,50 m a 2,40 m sobre o freezer (65 cm) e sobre a fruteira (70 cm); a torre vai inteira entre eles','Cinza Cristal + freijó','Passagem: 48 cm no freezer, 72 cm na torre, 62 cm na fruteira'],
+    build(){
+      const xa=XF+0.69; freezer();
+      plinth(XF,xa,0.30); cab(XF,xa,0.10,2.40,0.30,PM.gray,{cols:2,pull:'v'});
+      plinth(xa,XR,0.40); wireFruteira(xa,XR,0.10,TOP-0.03,0.40,3,PM.gray); top(xa,XR,0.42,PM.freijo);
+      B(xa,XR,TOP,1.50,0,0.015,PM.freijo); B(XL,XF,TOP,1.50,0,0.015,PM.freijo);
+      cab(xa,XR,1.50,2.40,0.35,PM.gray,{cols:2}); ledUnder(xa,XR,1.50,0.35);
+      cab(XL,XF,1.50,2.40,0.35,PM.gray,{cols:1});
+      oven(xa,XR);
+    },
+    dims(){ dim([XL,2.46,0.35],[XR,2.46,0.35],Math.round((XR-XL)*100)+' cm',[0,1,0],[0,0.07,0]);
+            dim([XF,0.04,0.34],[XF+0.69,0.04,0.34],'torre 69 cm',[0,1,0],[0,0.07,0.02]);
+            dim([XF+0.69,0.04,0.44],[XR,0.04,0.44],'fruteira '+Math.round((XR-XF-0.69)*100)+' cm',[0,1,0],[0,0.07,0.02]); }
+  },
+
+  madeira: {
+    name:'Fruteira + torre em freijó e grafite',
+    sheet:['Mesmo desenho da fruteira aramada, outra paleta','Corpo grafite, portas da torre e do aéreo em freijó, cestos pretos','Torre com portas ripadas em freijó (ripas de 3 cm)','Painel de fundo grafite com LED embaixo do aéreo','Forno preto sobre a fruteira combina com o grafite','Largura 204 cm; passagem: 48 cm no freezer, 62 cm na fruteira, 72 cm na torre'],
+    build(){
+      const xa=1.97; freezer();
+      plinth(XF,xa,0.40); wireFruteira(XF,xa,0.10,TOP-0.03,0.40,3,PM.graphite); top(XF,xa,0.42,PM.freijo);
+      plinth(xa,XR,0.30); cab(xa,XR,0.10,2.40,0.28,PM.graphite,{cols:2,pull:'none'});
+      for(let x=xa+0.008;x<XR-0.03;x+=0.045) B(x,x+0.03,0.11,2.39,0.28,0.30,PM.freijo);
+      B(XL,xa,TOP,1.50,0,0.015,PM.graphite);
+      cab(XL,xa,1.50,2.40,0.35,PM.freijo,{cols:3,pull:'notch'}); ledUnder(XL,xa,1.50,0.35);
+      oven(XF,xa);
+    },
+    dims(){ dim([XL,2.46,0.35],[XR,2.46,0.35],Math.round((XR-XL)*100)+' cm',[0,1,0],[0,0.07,0]); }
   },
 
 };
