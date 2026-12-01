@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marmoraria: desenhos técnicos</title>
+<style>
+  body{margin:0;background:#e6e8e8;font-family:Arial,Helvetica,sans-serif;color:#111}
+  .bar{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #ccc;padding:10px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .bar h1{font-size:16px;margin:0 12px 0 0;font-weight:600}
+  button{font:inherit;font-size:13px;padding:6px 12px;border:1px solid #9aa;border-radius:6px;background:#f6f8f7;cursor:pointer}
+  button:hover{background:#e9efed}
+  .sheet{margin:20px auto;width:min(1100px,96vw);background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.2)}
+  .sheet svg{display:block;width:100%;height:auto}
+  body.solo{background:#fff} body.solo .bar{display:none} body.solo .sheet{margin:0;width:1100px;box-shadow:none}
+</style>
+</head>
+<body>
+<div class="bar"><h1>Marmoraria: desenhos técnicos</h1><span id="btns"></span></div>
+<div id="sheets"></div>
+<script>
+"use strict";
+/* All measures in cm. Values match index.html (stone countertop with carved sink).
+   x = along the back wall, from the side wall (0) to the shower glass (127).
+   z = depth, from the back wall (0) toward the room.  y = height from the floor. */
+const RED='#d10000', NS='http://www.w3.org/2000/svg';
+const DATE='Novembro - 2026';
+const INFO='Medidas tiradas do projeto 3D. Confira no local antes de cortar: as medidas podem variar para mais ou para menos. Responsabilidade do executor de realizar os devidos ajustes.';
+
+const L=127, D=46, CW=60, PD=15, TOP=90, TH=4, RB=10, RT=2;   // countertop, cuba part, prolongamento depth, rodabanca
+const S={x0:9,x1:51,z0:9,z1:37}, WT=2, YB=TOP-TH, YW=YB-10;    // basin opening, wall thickness, slab underside, bottom of walls
+const FL={back:78.1, front:81.6, t:1.2};                       // sloped basin floor (top surface at back/front)
+const DR={x0:12, x1:48, z0:9.5, z1:10.9};                       // hidden slot drain at the back
+
+/* ---------- svg helpers ---------- */
+function el(tag,attrs,parent,text){ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(text!=null) e.textContent=text; if(parent) parent.appendChild(e); return e; }
+function txt(p,x,y,s,size,opt){ opt=opt||{}; return el('text',Object.assign({x,y,'font-size':size,'font-family':'Arial, Helvetica, sans-serif','text-anchor':opt.anchor||'start',fill:opt.fill||'#111'},opt.rot?{transform:`rotate(${opt.rot} ${x} ${y})`}:{},opt.italic?{'font-style':'italic'}:{}),p,s); }
+function wrap(s,n){ const out=[]; let line=''; s.split(' ').forEach(w=>{ if((line+' '+w).trim().length>n){ out.push(line.trim()); line=w; } else line+=' '+w; }); if(line.trim()) out.push(line.trim()); return out.slice(0,4); }
+const f=n=>String(Math.round(n*10)/10).replace('.',',');
+
+/* a view: (u,v) in cm -> px. u grows right, v grows up. */
+function view(svg,ox,oy,s,u0,v1){ const g=el('g',{},svg); return {g,s,X:u=>ox+(u-u0)*s,Y:v=>oy+(v1-v)*s}; }
+function rect(V,u0,v0,u1,v1,o){ o=o||{}; return el('rect',{x:V.X(u0),y:V.Y(v1),width:(u1-u0)*V.s,height:(v1-v0)*V.s,fill:o.fill||'#fff',stroke:o.stroke||'#111','stroke-width':o.w||1,'stroke-dasharray':o.dash||'none'},V.g); }
+function poly(V,pts,o){ o=o||{}; return el('polygon',{points:pts.map(p=>V.X(p[0]).toFixed(1)+','+V.Y(p[1]).toFixed(1)).join(' '),fill:o.fill||'#fff',stroke:o.stroke||'#111','stroke-width':o.w||1,'stroke-dasharray':o.dash||'none','stroke-linejoin':'round'},V.g); }
+function line(V,a,b,o){ o=o||{}; return el('line',{x1:V.X(a[0]),y1:V.Y(a[1]),x2:V.X(b[0]),y2:V.Y(b[1]),stroke:o.stroke||'#111','stroke-width':o.w||1,'stroke-dasharray':o.dash||'none'},V.g); }
+function wallHatch(V,a,b,side){ // thick wall line with short hatch strokes on the outer side (side = unit normal in px)
+  line(V,a,b,{w:2});
+  const ax=V.X(a[0]),ay=V.Y(a[1]),bx=V.X(b[0]),by=V.Y(b[1]), n=Math.hypot(bx-ax,by-ay)/9|0;
+  for(let i=0;i<=n;i++){ const x=ax+(bx-ax)*i/n, y=ay+(by-ay)*i/n; el('line',{x1:x,y1:y,x2:x+side[0]*8-side[1]*5,y2:y+side[1]*8+side[0]*5,stroke:'#555','stroke-width':.8},V.g); }
+}
+
+/* dimension: a,b in view coords (cm); off = px offset of the dimension line (negative = above/left) */
+function dim(V,d){
+  const g=V.g, X=V.X, Y=V.Y;
+  const horiz = d.a[1]===d.b[1];
+  const ax=X(d.a[0]), ay=Y(d.a[1]), bx=X(d.b[0]), by=Y(d.b[1]);
+  const st={stroke:RED,'stroke-width':.8};
+  const tick=(x,y)=> el('line',Object.assign({x1:x-3,y1:y+3,x2:x+3,y2:y-3},st),g);
+  const fs=d.small?10:13;
+  if(horiz){
+    const ly=ay+d.off;
+    if(d.off){ el('line',Object.assign({x1:ax,y1:ay,x2:ax,y2:ly+(d.off<0?-4:4)},st),g); el('line',Object.assign({x1:bx,y1:by,x2:bx,y2:ly+(d.off<0?-4:4)},st),g); }
+    el('line',Object.assign({x1:Math.min(ax,bx)-4,y1:ly,x2:Math.max(ax,bx)+4,y2:ly},st),g); tick(ax,ly); tick(bx,ly);
+    const small=Math.abs(bx-ax)<26;
+    txt(g,small?Math.max(ax,bx)+6:(ax+bx)/2,ly-3,d.t,fs,{anchor:small?'start':'middle',fill:RED});
+  } else {
+    const lx=ax+d.off;
+    if(d.off){ el('line',Object.assign({x1:ax,y1:ay,x2:lx+(d.off<0?-4:4),y2:ay},st),g); el('line',Object.assign({x1:bx,y1:by,x2:lx+(d.off<0?-4:4),y2:by},st),g); }
+    el('line',Object.assign({x1:lx,y1:Math.min(ay,by)-4,x2:lx,y2:Math.max(ay,by)+4},st),g); tick(lx,ay); tick(lx,by);
+    const small=Math.abs(by-ay)<26;
+    if(small) txt(g,lx+(d.off<0?-4:5),Math.min(ay,by)+(Math.abs(by-ay))/2+4,d.t,fs,{anchor:d.off<0?'end':'start',fill:RED});
+    else txt(g,lx-3,(ay+by)/2,d.t,fs,{anchor:'middle',fill:RED,rot:-90});
+  }
+}
+
+function frame(svg,id){
+  el('rect',{x:0,y:0,width:1100,height:778,fill:'#fff'},svg);
+  const defs=el('defs',{},svg);
+  const pat=el('pattern',{id:'hatch-'+id,width:5,height:5,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},defs);
+  el('rect',{width:5,height:5,fill:'#e4e4e4'},pat); el('line',{x1:0,y1:0,x2:0,y2:5,stroke:'#777','stroke-width':.8},pat);
+  el('rect',{x:48,y:40,width:1007,height:686,fill:'none',stroke:'#111','stroke-width':1.2},svg);
+  return 'url(#hatch-'+id+')';
+}
+function titleBlock(svg,sh){
+  el('rect',{x:210,y:652,width:515,height:56,fill:'none',stroke:'#111'},svg);
+  txt(svg,216,664,'Informações:',10);
+  wrap(INFO+' '+sh.extra.join(' '),112).forEach((l,i)=> txt(svg,216,676+i*10,l,9.2));
+  el('rect',{x:737,y:652,width:175,height:56,fill:'none',stroke:'#111'},svg);
+  txt(svg,742,664,'Projeto:',10); txt(svg,742,677,sh.projeto,10);
+  el('rect',{x:922,y:652,width:115,height:56,fill:'none',stroke:'#111'},svg);
+  txt(svg,927,664,'Data:',10); txt(svg,979,697,DATE,10,{anchor:'middle'});
+}
+
+/* ---------- sheet 1: tampo em L + rodabancas ---------- */
+function sheetTampo(svg,H){
+  // Planta Baixa: u = x, v = -z (back wall on top)
+  const P=view(svg,120,110,4.4,0,0);
+  wallHatch(P,[0,0],[L+6,0],[0,-1]); wallHatch(P,[0,0],[0,-D-8],[-1,0]);
+  line(P,[L,-PD-12],[L,6],{dash:'6 4',w:1.2});
+  txt(P.g,P.X(L)+6,P.Y(-PD-10),'vidro do box',10,{italic:1});
+  poly(P,[[0,0],[L,0],[L,-PD],[CW,-PD],[CW,-D],[0,-D]]);
+  rect(P,0,-RT,L,0,{fill:H}); rect(P,0,-D,RT,-RT,{fill:H});
+  rect(P,S.x0,-S.z1,S.x1,-S.z0,{fill:'#f1f1f1'});
+  rect(P,S.x0-WT,-S.z1-WT,S.x1+WT,-S.z0+WT,{fill:'none',dash:'4 3',w:.7});
+  txt(P.g,P.X((S.x0+S.x1)/2),P.Y(-(S.z0+S.z1)/2)+4,'CUBA ESCULPIDA',10,{anchor:'middle'});
+  txt(P.g,P.X((CW+L)/2),P.Y(-PD/2)+4,'prolongamento sobre o vaso',10,{anchor:'middle'});
+  txt(P.g,P.X((CW+L)/2),P.Y(-RT)+12,'rodabanca 2 cm',9,{anchor:'middle',fill:'#444'});
+  [ {a:[0,0],b:[L,0],off:-28,t:'127'},
+    {a:[0,-D],b:[S.x0,-D],off:20,t:'9',small:1},{a:[S.x0,-D],b:[S.x1,-D],off:20,t:'42'},{a:[S.x1,-D],b:[CW,-D],off:20,t:'9',small:1},
+    {a:[0,-D],b:[CW,-D],off:44,t:'60'},{a:[CW,-PD],b:[L,-PD],off:20,t:'67'},
+    {a:[0,0],b:[0,-D],off:-26,t:'46'},{a:[L,0],b:[L,-PD],off:22,t:'15'}
+  ].forEach(d=>dim(P,d));
+  txt(P.g,P.X(0)+4,P.Y(-D)+80,'Planta Baixa',15); txt(P.g,P.X(0)+4,P.Y(-D)+100,'s/ escala',15);
+
+  // Vista Frontal: u = x, v = y
+  const F=view(svg,120,440,4.4,0,RB+TOP+2);
+  rect(F,0,TOP,L,TOP+RB); rect(F,0,YB,L,TOP);
+  rect(F,S.x0-WT,YW,S.x1+WT,YB,{fill:'none',dash:'4 3',w:.7});
+  rect(F,S.x0,YB,S.x1,TOP,{fill:'none',dash:'4 3',w:.7});
+  txt(F.g,F.X(30),F.Y(YW)+14,'cuba (por baixo do tampo)',9,{anchor:'middle',fill:'#444'});
+  [ {a:[0,TOP+RB],b:[L,TOP+RB],off:-18,t:'127'},
+    {a:[L,YB],b:[L,TOP],off:16,t:'4',small:1},{a:[L,TOP],b:[L,TOP+RB],off:16,t:'10',small:1},
+    {a:[S.x1+WT,YW],b:[S.x1+WT,YB],off:16,t:'10',small:1}
+  ].forEach(d=>dim(F,d));
+  txt(F.g,F.X(L/2),F.Y(YW)+40,'Vista Frontal',15,{anchor:'middle'});
+  txt(F.g,F.X(L/2),F.Y(YW)+58,'face de cima do tampo a 90 cm do piso',10,{anchor:'middle'});
+
+  // Vista Lateral (do lado do vidro): u = z, v = y
+  const V=view(svg,770,440,4.4,0,RB+TOP+2);
+  wallHatch(V,[0,YW-2],[0,TOP+RB+3],[-1,0]);
+  rect(V,0,TOP,RT,TOP+RB,{fill:H}); rect(V,RT,TOP,D,TOP+RB,{fill:'none',w:.7}); rect(V,0,YB,D,TOP);
+  line(V,[PD,YB],[PD,TOP],{w:.7});
+  rect(V,S.z0-WT,YW,S.z1+WT,YB,{fill:'none',dash:'4 3',w:.7});
+  [ {a:[0,TOP+RB],b:[D,TOP+RB],off:-18,t:'46'},{a:[0,YW],b:[PD,YW],off:20,t:'15'},
+    {a:[D,YB],b:[D,TOP],off:16,t:'4',small:1},{a:[D,TOP],b:[D,TOP+RB],off:16,t:'10',small:1}
+  ].forEach(d=>dim(V,d));
+  txt(V.g,V.X(D/2),V.Y(YW)+40,'Vista Lateral',15,{anchor:'middle'});
+
+  // cut list
+  const g=el('g',{},svg), x0=760; let y=96;
+  txt(g,x0,y,'Peças',15); y+=8;
+  el('line',{x1:x0,y1:y,x2:1030,y2:y,stroke:'#111'},g); y+=18;
+  [ ['1','Tampo em L, 4 cm de espessura','127 × 46 (recorte 67 × 31 no canto)'],
+    ['2','Rodabanca do fundo','127 × 10 × 2'],
+    ['3','Rodabanca da parede lateral','44 × 10 × 2'],
+    ['4','Cuba esculpida (ver folha da cuba)','42 × 28, ralo oculto']
+  ].forEach(r=>{ txt(g,x0,y,r[0],12); txt(g,x0+18,y,r[1],12); txt(g,x0+18,y+15,r[2],11,{fill:RED}); y+=36; });
+  y+=4;
+  ['Saia frontal 4 cm (espessura aparente).','Bordas expostas polidas: frente e','lado do vidro.'].forEach(l=>{ txt(g,x0,y,l,11); y+=15; });
+}
+
+/* ---------- sheet 2: cuba esculpida ---------- */
+function sheetCuba(svg,H){
+  const s=6;
+  // Planta da cuba: u = x, v = -z
+  const P=view(svg,140,110,s,0,0);
+  wallHatch(P,[0,0],[CW+6,0],[0,-1]); wallHatch(P,[0,0],[0,-D-6],[-1,0]);
+  poly(P,[[0,0],[CW+6,0],[CW+6,-PD],[CW,-PD],[CW,-D],[0,-D]]);
+  line(P,[CW+6,0],[CW+6,-PD],{dash:'2 3',stroke:'#fff',w:2});
+  rect(P,0,-RT,CW+6,0,{fill:H}); rect(P,0,-D,RT,-RT,{fill:H});
+  rect(P,S.x0-WT,-S.z1-WT,S.x1+WT,-S.z0+WT,{fill:'none',dash:'4 3',w:.7});
+  rect(P,S.x0,-S.z1,S.x1,-S.z0,{fill:'#f1f1f1'});
+  rect(P,DR.x0,-DR.z1,DR.x1,-DR.z0,{fill:'#333',stroke:'#333'});
+  txt(P.g,P.X(DR.x0),P.Y(-DR.z1)+14,'ralo linear oculto 36 × 1,4',9);
+  // slope arrow toward the drain
+  const ax=P.X(42), ay0=P.Y(-S.z1)-10, ay1=P.Y(-S.z0)+34;
+  el('line',{x1:ax,y1:ay0,x2:ax,y2:ay1,stroke:'#111','stroke-width':1},P.g);
+  el('polygon',{points:`${ax-4},${ay1+8} ${ax+4},${ay1+8} ${ax},${ay1}`,fill:'#111'},P.g);
+  txt(P.g,ax-6,(ay0+ay1)/2+18,'caimento 3,5 cm',10,{anchor:'end'});
+  line(P,[30,4],[30,-D-4],{dash:'10 3 2 3',w:.6}); txt(P.g,P.X(30)+4,P.Y(4)+2,'A',12);
+  line(P,[-4,-23],[CW+10,-23],{dash:'10 3 2 3',w:.6}); txt(P.g,P.X(CW+10)+4,P.Y(-23)+4,'B',12);
+  [ {a:[0,-D],b:[S.x0,-D],off:20,t:'9',small:1},{a:[S.x0,-D],b:[S.x1,-D],off:20,t:'42'},{a:[S.x1,-D],b:[CW,-D],off:20,t:'9',small:1},
+    {a:[0,-D],b:[CW,-D],off:44,t:'60'},
+    {a:[0,0],b:[0,-S.z0],off:-24,t:'9',small:1},{a:[0,-S.z0],b:[0,-S.z1],off:-24,t:'28'},{a:[0,-S.z1],b:[0,-D],off:-24,t:'9',small:1},
+    {a:[0,0],b:[0,-D],off:-48,t:'46'}
+  ].forEach(d=>dim(P,d));
+  txt(P.g,P.X(0),P.Y(-D)+80,'Planta da Cuba',15);
+
+  // Corte A (longitudinal, through x = 30): u = z, v = y
+  const A=view(svg,620,110,s,0,TOP+RB+1);
+  wallHatch(A,[0,YW-3],[0,TOP+RB+2],[-1,0]);
+  rect(A,0,TOP,RT,TOP+RB,{fill:H});
+  rect(A,RT,TOP,D,TOP+RB,{fill:'none',w:.6});
+  rect(A,0,YB,S.z0,TOP,{fill:H}); rect(A,S.z1,YB,D,TOP,{fill:H});
+  rect(A,S.z0-WT,YW,S.z0,YB,{fill:H}); rect(A,S.z1,YW,S.z1+WT,YB,{fill:H});
+  poly(A,[[S.z0,FL.back],[S.z1,FL.front],[S.z1,FL.front-FL.t],[S.z0,FL.back-FL.t]],{fill:H});
+  rect(A,DR.z0,FL.back+0.05,DR.z1,FL.back+0.5,{fill:'#333',stroke:'#333'});
+  [ {a:[D,YB],b:[D,TOP],off:18,t:'4',small:1},{a:[D,TOP],b:[D,TOP+RB],off:18,t:'10',small:1},
+    {a:[S.z0,TOP+RB],b:[S.z1,TOP+RB],off:-16,t:'28'},
+    {a:[S.z0-WT,YW],b:[S.z1+WT,YW],off:22,t:'32'},
+    {a:[S.z0+3,FL.back+0.2],b:[S.z0+3,TOP],off:0,t:'12'},{a:[S.z1-3,FL.front-0.2],b:[S.z1-3,TOP],off:0,t:'8,5'},
+    {a:[S.z1+WT,YW],b:[S.z1+WT,YB],off:34,t:'10',small:1}
+  ].forEach(d=>dim(A,d));
+  txt(A.g,A.X(D/2),A.Y(YW)+56,'Corte A',15,{anchor:'middle'});
+  txt(A.g,A.X(D/2),A.Y(YW)+72,'profundidade 12 no fundo, 8,5 na frente',10,{anchor:'middle'});
+
+  // Corte B (transversal, through z = 23): u = x, v = y
+  const B=view(svg,620,420,s,0,TOP+RB+1);
+  wallHatch(B,[0,YW-3],[0,TOP+RB+2],[-1,0]);
+  rect(B,0,TOP,RT,TOP+RB,{fill:H}); rect(B,RT,TOP,CW+6,TOP+RB,{fill:'none',w:.6});
+  rect(B,0,YB,S.x0,TOP,{fill:H}); rect(B,S.x1,YB,CW,TOP,{fill:H});
+  rect(B,S.x0-WT,YW,S.x0,YB,{fill:H}); rect(B,S.x1,YW,S.x1+WT,YB,{fill:H});
+  const fm=(FL.back+FL.front)/2;
+  rect(B,S.x0,fm-FL.t,S.x1,fm,{fill:H});
+  line(B,[S.x0,FL.back],[S.x1,FL.back],{dash:'4 3',w:.6});
+  [ {a:[S.x0,TOP+RB],b:[S.x1,TOP+RB],off:-16,t:'42'},
+    {a:[S.x0-WT,YW],b:[S.x1+WT,YW],off:22,t:'46'},
+    {a:[CW,YB],b:[CW,TOP],off:18,t:'4',small:1}
+  ].forEach(d=>dim(B,d));
+  txt(B.g,B.X(30),B.Y(YW)+56,'Corte B',15,{anchor:'middle'});
+  txt(B.g,B.X(30),B.Y(YW)+72,'paredes e fundo da cuba em 2 cm (fundo 1,2)',10,{anchor:'middle'});
+}
+
+const SHEETS=[
+  { id:'tampo', name:'Tampo', projeto:'Banheiro / Bancada de pedra', draw:sheetTampo,
+    extra:['Mármore branco. Tampo em L encostado na parede lateral e na do fundo, até o vidro do box; face de cima a 90 cm do piso.',
+           'Prolongamento de 15 cm passa sobre a caixa acoplada: deixe 9–10 cm de folga para o botão da descarga.'] },
+  { id:'cuba', name:'Cuba esculpida', projeto:'Banheiro / Cuba esculpida', draw:sheetCuba,
+    extra:['Cuba esculpida 42 × 28 cm no mesmo mármore, fundo inclinado 3,5 cm para o ralo linear oculto junto à parede.',
+           'Gabinete suspenso de 60 × 45 cm logo abaixo, sem tampo.'] }
+];
+
+/* ---------- page ---------- */
+const params=new URLSearchParams(location.search);
+const only=params.get('sheet');
+if(only) document.body.classList.add('solo');
+const host=document.getElementById('sheets'), btns=document.getElementById('btns');
+SHEETS.forEach(sh=>{
+  if(only && only!==sh.id) return;
+  const svg=el('svg',{xmlns:NS,viewBox:'0 0 1100 778',width:1100,height:778});
+  const H=frame(svg,sh.id); sh.draw(svg,H); titleBlock(svg,sh);
+  const wrapEl=document.createElement('div'); wrapEl.className='sheet'; wrapEl.appendChild(svg); host.appendChild(wrapEl);
+  const b=document.createElement('button'); b.textContent='PNG: '+sh.name; b.onclick=()=>downloadPNG(sh.id,svg); btns.appendChild(b);
+});
+const all=document.createElement('button'); all.textContent='Baixar todos'; all.onclick=()=>[...btns.querySelectorAll('button')].filter(b=>b!==all).forEach((b,i)=>setTimeout(()=>b.click(),i*400)); btns.appendChild(all);
+
+function downloadPNG(id,svg){
+  const data=new XMLSerializer().serializeToString(svg);
+  const img=new Image();
+  img.onload=()=>{ const c=document.createElement('canvas'); c.width=2200; c.height=1556; const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(img,0,0,c.width,c.height);
+    c.toBlob(bl=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(bl); a.download='marmoraria-'+id+'.png'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }); };
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(data);
+}
+</script>
+</body>
+</html>

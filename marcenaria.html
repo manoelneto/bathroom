@@ -21,9 +21,9 @@
 <script>
 "use strict";
 /* All measures in cm. Local axes per piece: x = width (left to right), y = height (up), z = depth (0 = wall, grows toward the room).
-   Values match index.html, layout "Prateleiras à direita". */
+   Values match index.html, layout "Prateleiras à direita" (armário 60 × 98 a 125–223 cm; gabinete 60 × 70 suspenso a 16 cm). */
 const RED='#d10000', NS='http://www.w3.org/2000/svg';
-const DATE='Novembro - 2026';
+const DATE='Dezembro - 2026';
 const INFO='Medidas tiradas do projeto 3D. Confira no local antes de cortar: as medidas podem variar para mais ou para menos. Responsabilidade do executor de realizar os devidos ajustes.';
 
 function B(x0,x1,y0,y1,z0,z1,kind){ return {x0,x1,y0,y1,z0,z1,kind:kind||''}; }
@@ -31,50 +31,50 @@ function B(x0,x1,y0,y1,z0,z1,kind){ return {x0,x1,y0,y1,z0,z1,kind:kind||''}; }
 const PIECES=[
   { id:'armario', projeto:'Banheiro / Armário com espelho',
     nota:'2 PORTAS DE ABRIR COM ESPELHO',
-    extra:['Base a 120 cm do piso, topo a 202 cm. Encostado na parede lateral, acima da cuba.',
-           'Chapa 18 mm, fundo 8 mm. Fita LED atrás (em cima e embaixo) e embaixo do armário.'],
+    extra:['Base a 125 cm do piso (35 cm acima do tampo), topo a 223 cm (alinhado com o topo da janela). Encostado na parede lateral, acima da cuba.',
+           'Chapa 18 mm, fundo 8 mm. Fita LED atrás (em cima e embaixo) e embaixo do armário, iluminando a cuba.'],
     cut:15,
     boxes:[
-      B(0,60,0,82,0,0.8),                 // back
-      B(0,1.8,0,82,0,13.2), B(58.2,60,0,82,0,13.2),
-      B(0,60,0,1.8,0,13.2), B(0,60,80.2,82,0,13.2),
-      B(0.1,29.9,0.2,81.8,13.2,15,'door mirror'), B(30.1,59.9,0.2,81.8,13.2,15,'door mirror')
+      B(0,60,0,98,0,0.8),                 // back
+      B(0,1.8,0,98,0,13.2), B(58.2,60,0,98,0,13.2),
+      B(0,60,0,1.8,0,13.2), B(0,60,96.2,98,0,13.2),
+      B(0.1,29.9,0.2,97.8,13.2,15,'door mirror'), B(30.1,59.9,0.2,97.8,13.2,15,'door mirror')
     ],
     dims:{
-      front:[ {a:[0,82],b:[60,82],off:-22,t:'60'}, {a:[0,0],b:[0,82],off:-24,t:'82'}, {a:[0.1,0.2],b:[29.9,0.2],off:18,t:'29,8'}, {a:[30.1,0.2],b:[59.9,0.2],off:18,t:'29,8'} ],
-      inner:[ {a:[0,82],b:[60,82],off:-22,t:'60'}, {a:[1.8,62],b:[58.2,62],off:0,t:'56,4'}, {a:[0,0],b:[0,82],off:-24,t:'82'}, {a:[15,1.8],b:[15,80.2],off:0,t:'78,4'}, {a:[58.2,82],b:[60,82],off:-8,t:'1,8',small:1} ],
-      side: [ {a:[0,82],b:[15,82],off:-20,t:'15'}, {a:[0,0],b:[13.2,0],off:18,t:'13,2'}, {a:[13.2,0],b:[15,0],off:18,t:'1,8',small:1}, {a:[0,0],b:[0,82],off:-24,t:'82'} ],
+      front:[ {a:[0,98],b:[60,98],off:-22,t:'60'}, {a:[0,0],b:[0,98],off:-24,t:'98'}, {a:[0.1,0.2],b:[29.9,0.2],off:18,t:'29,8'}, {a:[30.1,0.2],b:[59.9,0.2],off:18,t:'29,8'} ],
+      inner:[ {a:[0,98],b:[60,98],off:-22,t:'60'}, {a:[1.8,74],b:[58.2,74],off:0,t:'56,4'}, {a:[0,0],b:[0,98],off:-24,t:'98'}, {a:[15,1.8],b:[15,96.2],off:0,t:'94,4'}, {a:[58.2,98],b:[60,98],off:-8,t:'1,8',small:1} ],
+      side: [ {a:[0,98],b:[15,98],off:-20,t:'15'}, {a:[0,0],b:[13.2,0],off:18,t:'13,2'}, {a:[13.2,0],b:[15,0],off:38,t:'1,8',small:1}, {a:[0,0],b:[0,98],off:-24,t:'98'} ],
       plan: [ {a:[0,0],b:[60,0],off:-22,t:'60'}, {a:[0,0],b:[0,-15],off:-22,t:'15'} ],
-      cut:  [ {a:[0,82],b:[15,82],off:-20,t:'15'}, {a:[0,0],b:[0.8,0],off:18,t:'0,8',small:1}, {a:[15,0],b:[15,82],off:22,t:'82'} ]
+      cut:  [ {a:[0,98],b:[15,98],off:-20,t:'15'}, {a:[0,0],b:[0.8,0],off:18,t:'0,8',small:1}, {a:[15,0],b:[15,98],off:22,t:'98'} ]
     }},
   { id:'gabinete', projeto:'Banheiro / Gabinete da pia',
     nota:'2 PORTAS DE ABRIR, SEM TAMPO',
-    extra:['Suspenso a 30 cm do piso, embaixo do tampo de pedra (90 cm). Sem tampo: a cuba esculpida desce por dentro.',
-           'Chapa 18 mm, fundo 10 mm. Fita LED de 0,6 m embaixo do gabinete.'],
+    extra:['Suspenso a 16 cm do piso, embaixo do tampo de pedra (90 cm). Sem tampo: a cuba esculpida desce por dentro.',
+           'Chapa 18 mm, fundo 10 mm. Sem LED embaixo.'],
     cut:15,
     boxes:[
-      B(0,60,0,56,0,1),
-      B(0,1.8,0,56,0,44), B(58.2,60,0,56,0,44),
+      B(0,60,0,70,0,1),
+      B(0,1.8,0,70,0,44), B(58.2,60,0,70,0,44),
       B(0,60,0,1.8,0,44),
-      B(0.1,29.7,0.1,55.5,44,45.8,'door'), B(30.3,59.9,0.1,55.5,44,45.8,'door'),
-      B(26.1,28.3,48.9,51.1,45.8,48,'knob'), B(31.7,33.9,48.9,51.1,45.8,48,'knob')
+      B(0.1,29.7,0.1,69.5,44,45.8,'door'), B(30.3,59.9,0.1,69.5,44,45.8,'door'),
+      B(26.1,28.3,62.9,65.1,45.8,48,'knob'), B(31.7,33.9,62.9,65.1,45.8,48,'knob')
     ],
     dims:{
-      front:[ {a:[0,56],b:[60,56],off:-22,t:'60'}, {a:[0,0],b:[0,56],off:-24,t:'56'}, {a:[0.1,0.1],b:[29.7,0.1],off:18,t:'29,6'}, {a:[30.3,0.1],b:[59.9,0.1],off:18,t:'29,6'} ],
-      inner:[ {a:[0,56],b:[60,56],off:-22,t:'60'}, {a:[1.8,42],b:[58.2,42],off:0,t:'56,4'}, {a:[0,0],b:[0,56],off:-24,t:'56'}, {a:[15,1.8],b:[15,56],off:0,t:'54,2'} ],
-      side: [ {a:[0,56],b:[45.8,56],off:-20,t:'45,8'}, {a:[0,0],b:[44,0],off:18,t:'44'}, {a:[44,0],b:[45.8,0],off:18,t:'1,8',small:1}, {a:[0,0],b:[0,56],off:-24,t:'56'} ],
+      front:[ {a:[0,70],b:[60,70],off:-22,t:'60'}, {a:[0,0],b:[0,70],off:-24,t:'70'}, {a:[0.1,0.1],b:[29.7,0.1],off:18,t:'29,6'}, {a:[30.3,0.1],b:[59.9,0.1],off:18,t:'29,6'} ],
+      inner:[ {a:[0,70],b:[60,70],off:-22,t:'60'}, {a:[1.8,52],b:[58.2,52],off:0,t:'56,4'}, {a:[0,0],b:[0,70],off:-24,t:'70'}, {a:[15,1.8],b:[15,70],off:0,t:'68,2'} ],
+      side: [ {a:[0,70],b:[45.8,70],off:-20,t:'45,8'}, {a:[0,0],b:[44,0],off:18,t:'44'}, {a:[44,0],b:[45.8,0],off:18,t:'1,8',small:1}, {a:[0,0],b:[0,70],off:-24,t:'70'} ],
       plan: [ {a:[0,0],b:[60,0],off:-22,t:'60'}, {a:[0,0],b:[0,-45.8],off:-22,t:'45,8'} ],
-      cut:  [ {a:[0,56],b:[44,56],off:-20,t:'44'}, {a:[45.8,0],b:[45.8,56],off:22,t:'56'}, {a:[0,0],b:[1,0],off:18,t:'1',small:1} ]
+      cut:  [ {a:[0,70],b:[44,70],off:-20,t:'44'}, {a:[45.8,0],b:[45.8,70],off:22,t:'70'}, {a:[0,0],b:[1,0],off:18,t:'1',small:1} ]
     }},
   { id:'prateleiras', projeto:'Banheiro / Prateleiras',
     nota:'2 PRATELEIRAS FLUTUANTES',
-    extra:['Da lateral do armário com espelho até o vidro do box. Face de baixo a 120 e 145 cm do piso.',
-           'Espessura 25 mm, fixação invisível na parede. Fita LED embaixo de cada prateleira.'],
+    extra:['Do armário com espelho até o vidro do box. Face de baixo a 125 e 152 cm do piso; a de cima no meio entre a de baixo e a janela (179 cm).',
+           'Espessura 25 mm, fixação invisível. Fita LED embaixo de cada uma.'],
     cut:33,
-    boxes:[ B(0,66.7,0,2.5,0,15), B(0,66.7,25,27.5,0,15) ],
+    boxes:[ B(0,66.7,0,2.5,0,15), B(0,66.7,27,29.5,0,15) ],
     dims:{
-      front:[ {a:[0,27.5],b:[66.7,27.5],off:-22,t:'66,7'}, {a:[0,0],b:[0,25],off:-24,t:'25'}, {a:[66.7,25],b:[66.7,27.5],off:14,t:'2,5',small:1}, {a:[66.7,0],b:[66.7,2.5],off:14,t:'2,5',small:1} ],
-      side: [ {a:[0,27.5],b:[15,27.5],off:-20,t:'15'}, {a:[0,0],b:[0,27.5],off:-24,t:'27,5'} ],
+      front:[ {a:[0,29.5],b:[66.7,29.5],off:-22,t:'66,7'}, {a:[0,0],b:[0,27],off:-24,t:'27'}, {a:[30,2.5],b:[30,27],off:0,t:'24,5 livre'}, {a:[66.7,27],b:[66.7,29.5],off:14,t:'2,5',small:1}, {a:[66.7,0],b:[66.7,2.5],off:14,t:'2,5',small:1} ],
+      side: [ {a:[0,29.5],b:[15,29.5],off:-20,t:'15'}, {a:[0,0],b:[0,29.5],off:-24,t:'29,5'} ],
       plan: [ {a:[0,0],b:[66.7,0],off:-22,t:'66,7'}, {a:[0,0],b:[0,-15],off:-22,t:'15'} ]
     }}
 ];

@@ -130,6 +130,21 @@ summary{cursor:pointer;font-size:14px;font-weight:600}
       <div class="seg" data-group="floor">
         <button data-v="current" aria-pressed="true">Claro com rejunte escuro (atual)</button>
         <button data-v="grain" aria-pressed="false">Cinza granulado</button>
+        <button data-v="cement" aria-pressed="false">Cimento cinza (foto 1)</button>
+        <button data-v="vein" aria-pressed="false">Cinza com veios brancos (foto 2)</button>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Cuba</legend>
+      <div class="seg" data-group="basin">
+        <button data-v="carved" aria-pressed="true">Esculpida na pedra</button>
+        <button data-v="round" aria-pressed="false">Sobreposta redonda Ø35</button>
+        <button data-v="rect" aria-pressed="false">Sobreposta retangular 45 × 32</button>
+        <button data-v="oval" aria-pressed="false">Sobreposta oval 50 × 35, torneira de parede</button>
+        <button data-v="everfort" aria-pressed="false">Everfort quadrada slim 36 cinza</button>
+        <button data-v="deca" aria-pressed="false">Deca quadrada 40 Soft Antracite</button>
+        <button data-v="decaRect" aria-pressed="false">Deca retangular 40 × 30 Soft Antracite</button>
+        <button data-v="decaRectWhite" aria-pressed="false">Deca retangular 40 × 30 Branco</button>
       </div>
     </fieldset>
     <fieldset>
@@ -152,7 +167,6 @@ summary{cursor:pointer;font-size:14px;font-weight:600}
     <label class="check"><input type="checkbox" id="led" checked> LED atrás do espelho</label>
     <label class="check"><input type="checkbox" id="sled" checked> LED embaixo das prateleiras</label>
     <label class="check"><input type="checkbox" id="nled" checked> LED no nicho do box</label>
-    <label class="check"><input type="checkbox" id="uled" checked> LED embaixo do gabinete</label>
     <label class="check"><input type="checkbox" id="dims" checked> Mostrar medidas</label>
     <details open>
       <summary>Medidas para a marmoraria e o marceneiro</summary>
@@ -162,22 +176,23 @@ summary{cursor:pointer;font-size:14px;font-weight:600}
         <div>Prolongamento sobre o vaso: 67 × 15 cm</div>
         <div>Tampo a 90 cm do piso</div>
         <div>Saia frontal 4 cm, rodabanca 10 cm</div>
-        <div>Cuba esculpida 42 × 28 cm, ralo oculto no fundo</div>
-        <div>Gabinete 60 × 45 × 56 cm, suspenso a 30 cm</div>
-        <div id="sheet-unit">Armário com espelho 60 × 82 cm, 15 cm de profundidade</div>
-        <div id="sheet-shelves">2 prateleiras 67 × 15 cm, até o vidro</div>
+        <div id="sheet-basin">Cuba esculpida 42 × 28 cm, ralo oculto no fundo</div>
+        <div>Gabinete 60 × 45 × 70 cm, suspenso a 16 cm</div>
+        <div id="sheet-unit">Armário com espelho 60 × 98 cm, 15 cm de profundidade</div>
+        <div id="sheet-unitgap"></div>
+        <div id="sheet-shelves">2 prateleiras 67 × 15 cm, até o vidro: a 1,25 m e a 1,52 m (no meio entre a 1ª prateleira e a base da janela: ~24,5 cm livres acima e abaixo)</div>
         <div id="sheet-led">Fita LED atrás do armário (só em cima e embaixo): ~1,0 m</div>
         <div id="sheet-shelfled">Fita LED embaixo das prateleiras: ~1,3 m</div>
-        <div id="sheet-sconce">1 arandela spot direcionável branca, centralizada no armário: ponto de luz a 2,20 m do piso</div>
+        <div id="sheet-sconce">1 arandela spot direcionável branca, centralizada no armário: ponto de luz a 2,41 m do piso</div>
         <div>Teto: 2 spots triplos de embutir, luz quente (2700–3000K)</div>
         <div>Spot 1 no centro da área fora do box: 63,5 cm da parede lateral, 100 cm da parede da pia</div>
         <div>Spot 2 no centro do box (modelo próprio para área úmida)</div>
         <div>Chuveiro na parede do fundo do box, centralizado, a 2,10 m do piso; nicho na parede lateral direita</div>
-        <div>Fita LED embaixo do gabinete: 0,6 m</div>
         <div>Nicho do box 50 × 30 × 10 cm, fita LED 0,5 m (IP67)</div>
       </div>
     </details>
     <p class="note"><a href="marcenaria.html" target="_blank">Desenhos técnicos da marcenaria (PNG)</a></p>
+    <p class="note"><a href="marmoraria.html" target="_blank">Desenhos técnicos da marmoraria (PNG)</a></p>
     <p class="note">O prolongamento de 15 cm passa por cima da caixa acoplada, então o botão da descarga fica embaixo da pedra. Meça a altura da tampa da caixa: deixe uns 9–10 cm de folga, ou use uma caixa com botão frontal ou lateral.</p>
     <p class="hint">Arraste para girar em qualquer direção, inclusive por baixo. Botão direito ou dois dedos movem a vista. Role ou faça pinça para dar zoom.</p>
   </div>
@@ -513,6 +528,27 @@ const floorGrainBump = canvasTex(512,512,function(g,w,h){
   g.fillStyle='#000'; g.fillRect(0,0,w,2); g.fillRect(0,0,2,h);
 }, 1/0.9, 1/0.9);
 
+// Floor options from the store photos. Both assumed 60 x 120 cm; one canvas = 1.2 x 1.2 m (2 tiles side by side).
+// A. Cement-look gray porcelain: soft mottled clouds and a fine sandy grain, matte.
+const floorCementTex = canvasTex(1024,1024,function(g,w,h){
+  g.fillStyle='#9c9e98'; g.fillRect(0,0,w,h);
+  const r=rng(161);
+  wClouds(g,r,w,h,140,50,220,['176,178,172','128,130,124','150,152,146'],.12,.35);
+  for(let i=0;i<60000;i++){ const v=r()<.5?190:110; g.fillStyle='rgba('+v+','+(v+2)+','+(v-4)+','+(.08+r()*.18)+')'; g.fillRect(r()*w,r()*h,1+r()*1.6,1+r()*1.6); }
+  for(let i=0;i<400;i++){ g.fillStyle='rgba(90,92,88,'+(.15+r()*.25)+')'; g.fillRect(r()*w,r()*h,1.5+r()*2,1.5+r()*2); }
+  wJoints(g,w,h,'rgba(120,122,117,.95)');
+}, 1/1.2, 1/1.2);
+// B. Light gray stone with a fine grain and thin white crack-like veins.
+const floorVeinTex = canvasTex(1024,1024,function(g,w,h){
+  g.fillStyle='#a9aba8'; g.fillRect(0,0,w,h);
+  const r=rng(171);
+  wClouds(g,r,w,h,110,60,240,['186,188,185','150,152,149'],.12,.3);
+  for(let i=0;i<70000;i++){ const v=r()<.5?200:130; g.fillStyle='rgba('+v+','+v+','+v+','+(.08+r()*.16)+')'; g.fillRect(r()*w,r()*h,1+r()*1.4,1+r()*1.4); }
+  for(let v=0;v<5;v++){ wPath(g,r()*w,h+20,14,(r()-.3)*40,-60,30,1800+v); wStroke(g,'rgba(240,242,240,'+(.55+r()*.35)+')',1+r()*1.2,'rgba(255,255,255,.5)',2); }
+  for(let v=0;v<22;v++){ wPath(g,r()*w,r()*h,3+Math.floor(r()*6),(r()-.5)*90,(r()-.5)*90,25,1820+v); wStroke(g,'rgba(236,238,236,'+(.3+r()*.45)+')',.5+r()*.9,'rgba(255,255,255,.4)',1.5); }
+  wJoints(g,w,h,'rgba(140,142,139,.95)');
+}, 1/1.2, 1/1.2);
+
 const stoneTex = {
   granite: canvasTex(1024,1024,function(g,w,h){
     g.fillStyle='#131417'; g.fillRect(0,0,w,h);
@@ -702,9 +738,11 @@ const CEIL_SPOTS=[{x:GX/2,z:D/2},{x:(GX+W)/2,z:D/2}];
   });
 })();
 
-/* ---------- window (as today, above the toilet) ---------- */
+/* ---------- window (as today, above the toilet) ----------
+   measured: 54 wide × 44 tall, 70 cm from the left wall, bottom at 1,79 m */
+const WIN={x0:0.70, y0:1.79, w:0.54, h:0.44};
 (function(){
-  const wx=1.02, wy=1.82, ww=0.44, wh=0.40, f=0.04, d=0.05;
+  const ww=WIN.w, wh=WIN.h, wx=WIN.x0+ww/2, wy=WIN.y0+wh/2, f=0.04, d=0.05;
   box(ww,f,d,mat.wood,wx,wy+wh/2-f/2,d/2);
   box(ww,f,d,mat.wood,wx,wy-wh/2+f/2,d/2);
   box(f,wh-2*f,d,mat.wood,wx-ww/2+f/2,wy,d/2);
@@ -718,14 +756,15 @@ const CEIL_SPOTS=[{x:GX/2,z:D/2},{x:(GX+W)/2,z:D/2}];
 const MX=0.30;
 const cabParts=[];
 const LAYOUTS = {
-  below:  {x1:0.60, y0:1.18, split:1.47, shelf:1.325, right:null,
-           sheet1:'Armário com espelho 60 × 55 cm, 15 cm de profundidade', sheet2:'2 prateleiras abertas embaixo, mesmo acabamento'},
-  right:  {x1:0.60, y0:1.20, split:null, right:[1.20,1.45],
-           sheet1:'Armário com espelho 60 × 82 cm, 15 cm de profundidade', sheet2:'2 prateleiras 67 × 15 cm, até o vidro'},
-  window: {x1:0.77, y0:1.20, split:null, right:[1.20,1.45],
-           sheet1:'Armário com espelho 77 × 82 cm, 15 cm de profundidade', sheet2:'2 prateleiras 50 × 15 cm, até o vidro'}
+  below:  {x1:0.60, y0:1.23, split:1.52, shelf:1.375, right:null,
+           sheet1:'Armário com espelho 60 × 71 cm, 15 cm de profundidade', sheet2:'2 prateleiras abertas embaixo, mesmo acabamento'},
+  right:  {x1:0.60, y0:1.25, split:null, right:[1.25,(1.25+0.025+WIN.y0-0.025)/2],
+           sheet1:'Armário com espelho 60 × 98 cm, 15 cm de profundidade', sheet2:'2 prateleiras 67 × 15 cm, até o vidro: a 1,25 m e a 1,52 m (no meio entre a 1ª prateleira e a base da janela: ~24,5 cm livres acima e abaixo)'},
+  window: {x1:0.67, y0:1.25, split:null, right:[1.25,(1.25+0.025+WIN.y0-0.025)/2],
+           sheet1:'Armário com espelho 67 × 98 cm, 15 cm de profundidade', sheet2:'2 prateleiras 60 × 15 cm, até o vidro: a 1,25 m e a 1,52 m (no meio entre a 1ª prateleira e a base da janela: ~24,5 cm livres acima e abaixo)'}
 };
-const UNIT_Y1=2.02, UNIT_D=0.15, DOOR_T=0.018;
+// cabinet top flush with the window top (2,23 m)
+const UNIT_Y1=WIN.y0+WIN.h, UNIT_D=0.15, DOOR_T=0.018;
 let unitGroup=null, unitMirror=null, currentLayout='right', unitLED=null, ledOn=true, sconceStyle='spot';
 const sconceBlack = new MS({color:'#1d1d1f', metalness:.35, roughness:.5, envMapIntensity:.7});
 const sconceBrass = new MS({color:'#c9a565', metalness:1, roughness:.32, envMapIntensity:1.1});
@@ -762,7 +801,7 @@ function addSconce(grp, x0, x1){
   if(sconceStyle==='spot'){
     // one white adjustable spot, centred, 25% smaller: round wall plate, short arm, tube tilted forward and down
     const white=new MS({color:'#f3f2ef', roughness:.45, envMapIntensity:.5});
-    const y=2.20, k=0.75;
+    const y=(UNIT_Y1+0.18), k=0.75;
     const sg=new THREE.Group(); sg.position.set(cx,y,0); sg.scale.setScalar(k); grp.add(sg);
     const SP={parent:sg};
     cyl(0.06,0.06,0.022,white,0,0,0.011,'z',SP);
@@ -777,34 +816,34 @@ function addSconce(grp, x0, x1){
   } else if(sconceStyle==='globes'){
     // two opal glass globes on short brass arms
     pair.forEach(function(x){
-      cyl(0.038,0.038,0.012,sconceBrass,x,2.235,0.006,'z',P);
-      cyl(0.007,0.007,0.10,sconceBrass,x,2.235,0.06,'z',P);
-      cyl(0.012,0.012,0.012,sconceBrass,x,2.235,0.105,null,P);
-      cyl(0.022,0.026,0.02,sconceBrass,x,2.222,0.105,null,P);
-      const g=new THREE.Mesh(new THREE.SphereGeometry(0.058,40,28), sconceOpal); g.position.set(x,2.158,0.105); g.castShadow=false; grp.add(g);
-      wallTex(sconceGlow,x,2.17,0.48,0.48,1);
+      cyl(0.038,0.038,0.012,sconceBrass,x,(UNIT_Y1+0.215),0.006,'z',P);
+      cyl(0.007,0.007,0.10,sconceBrass,x,(UNIT_Y1+0.215),0.06,'z',P);
+      cyl(0.012,0.012,0.012,sconceBrass,x,(UNIT_Y1+0.215),0.105,null,P);
+      cyl(0.022,0.026,0.02,sconceBrass,x,(UNIT_Y1+0.202),0.105,null,P);
+      const g=new THREE.Mesh(new THREE.SphereGeometry(0.058,40,28), sconceOpal); g.position.set(x,(UNIT_Y1+0.138),0.105); g.castShadow=false; grp.add(g);
+      wallTex(sconceGlow,x,(UNIT_Y1+0.15),0.48,0.48,1);
     });
-    spot(cx,2.12,0.12,cx,1.0,0.45,0.5);
+    spot(cx,(UNIT_Y1+0.1),0.12,cx,1.0,0.45,0.5);
   } else if(sconceStyle==='tubes'){
     // two slim black tubes, light up and down on the wall
     pair.forEach(function(x){
-      box(0.05,0.07,0.008,sconceBlack,x,2.21,0.004,P);
-      box(0.018,0.018,0.03,sconceBlack,x,2.21,0.023,P);
-      const tube=cyl(0.03,0.03,0.15,sconceBlack,x,2.21,0.068,null,P);
+      box(0.05,0.07,0.008,sconceBlack,x,(UNIT_Y1+0.19),0.004,P);
+      box(0.018,0.018,0.03,sconceBlack,x,(UNIT_Y1+0.19),0.023,P);
+      const tube=cyl(0.03,0.03,0.15,sconceBlack,x,(UNIT_Y1+0.19),0.068,null,P);
       [1,-1].forEach(function(d){
         const disc=new THREE.Mesh(new THREE.CircleGeometry(0.022,28), sconceBulb);
-        disc.rotation.x= d>0 ? -Math.PI/2 : Math.PI/2; disc.position.set(x,2.21+d*0.0752,0.068); grp.add(disc);
+        disc.rotation.x= d>0 ? -Math.PI/2 : Math.PI/2; disc.position.set(x,(UNIT_Y1+0.19)+d*0.0752,0.068); grp.add(disc);
       });
-      wallTex(sconceScallop,x,2.21,0.26,0.52,1.1);
+      wallTex(sconceScallop,x,(UNIT_Y1+0.19),0.26,0.52,1.1);
     });
-    spot(cx,2.12,0.10,cx,1.0,0.45,0.45);
+    spot(cx,(UNIT_Y1+0.1),0.10,cx,1.0,0.45,0.45);
   } else if(sconceStyle==='bar'){
     // slim black LED bar sitting on the top front edge of the mirror cabinet
     const L=w-0.12;
-    [cx-L/2+0.05, cx+L/2-0.05].forEach(x=> box(0.025,0.005,0.16,sconceBlack,x,2.0225,0.09,P));
-    box(L,0.02,0.026,sconceBlack,cx,2.042,0.172,P);
-    const diff=new THREE.Mesh(new THREE.BoxGeometry(L-0.016,0.003,0.016), sconceBulb); diff.position.set(cx,2.0315,0.172); grp.add(diff);
-    spot(cx,2.03,0.18,cx,1.0,0.5,0.5);
+    [cx-L/2+0.05, cx+L/2-0.05].forEach(x=> box(0.025,0.005,0.16,sconceBlack,x,(UNIT_Y1+0.0025),0.09,P));
+    box(L,0.02,0.026,sconceBlack,cx,(UNIT_Y1+0.022),0.172,P);
+    const diff=new THREE.Mesh(new THREE.BoxGeometry(L-0.016,0.003,0.016), sconceBulb); diff.position.set(cx,(UNIT_Y1+0.0115),0.172); grp.add(diff);
+    spot(cx,(UNIT_Y1+0.01),0.18,cx,1.0,0.5,0.5);
   }
 }
 let shelfLedOn=true, shelfLEDs=[];
@@ -897,14 +936,16 @@ function buildUnit(key){
   }
   const s1=document.getElementById('sheet-unit'), s2=document.getElementById('sheet-shelves');
   if(s1) s1.textContent=L.sheet1; if(s2) s2.textContent=L.sheet2;
+  const sGap=document.getElementById('sheet-unitgap'), g=Math.round((L.y0-TOP)*100);
+  if(sGap) sGap.textContent='Base do armário a '+String(L.y0.toFixed(2)).replace('.',',')+' m do piso: '+g+' cm acima da bancada, '+(g-10)+' cm acima da rodabanca, ~'+Math.round((L.y0-(TOP+0.225))*100)+' cm acima da torneira de mesa (cuba de apoio: ~'+Math.round((L.y0-1.02)*100)+' cm acima da borda)';
   const s4=document.getElementById('sheet-sconce');
   const side=Math.round(w*25);
   if(s4) s4.textContent = ({
     none:'Sem arandela',
-    spot:'1 arandela spot direcionável branca, centralizada no armário: ponto de luz a 2,20 m do piso',
-    globes:'2 arandelas globo: pontos de luz a 2,23 m do piso, a '+side+' cm das laterais do armário',
-    tubes:'2 arandelas tubo: pontos de luz a 2,21 m do piso, a '+side+' cm das laterais do armário',
-    bar:'Arandela linear sobre o armário: ponto de luz centralizado a 2,05 m do piso'
+    spot:'1 arandela spot direcionável branca, centralizada no armário: ponto de luz a 2,41 m do piso',
+    globes:'2 arandelas globo: pontos de luz a 2,44 m do piso, a '+side+' cm das laterais do armário',
+    tubes:'2 arandelas tubo: pontos de luz a 2,42 m do piso, a '+side+' cm das laterais do armário',
+    bar:'Arandela linear sobre o armário: ponto de luz centralizado a 2,26 m do piso'
   })[sconceStyle];
   const s3=document.getElementById('sheet-led');
   if(s3) s3.textContent='Fita LED atrás do armário (só em cima e embaixo): ~'+(2*(w-0.08)).toFixed(1).replace('.',',')+' m';
@@ -913,36 +954,75 @@ function buildUnit(key){
   if(s5) s5.textContent='Fita LED embaixo das prateleiras: ~'+shelfLen.toFixed(1).replace('.',',')+' m';
   buildUnitDims();
 }
-/* ---------- stone countertop with carved sink ---------- */
+/* ---------- stone countertop: carved sink or vessel sink (cuba sobreposta) ---------- */
 const TOP=0.90, TH=0.04;
 const SINK = {x0:0.09, x1:0.51, z0:0.09, z1:0.37};
+// vessel options: w x d footprint, corner radius r, height h, z0 = back edge, faucet 'deck' (behind the sink) or 'wall'
+const BASINS = {
+  carved:{label:'Cuba esculpida 42 × 28 cm, ralo oculto no fundo'},
+  round: {w:0.35,d:0.35,r:0.175,h:0.12,z0:0.09,faucet:'deck',label:'Cuba de apoio redonda Ø 35 cm, 12 cm de altura; torneira de mesa bica alta atrás; borda a 1,02 m do piso'},
+  rect:  {w:0.45,d:0.32,r:0.035,h:0.12,z0:0.09,faucet:'deck',label:'Cuba de apoio retangular 45 × 32 cm, 12 cm de altura; torneira de mesa bica alta atrás; borda a 1,02 m do piso'},
+  everfort:{w:0.36,d:0.36,r:0.02,h:0.11,z0:0.05,faucet:'wall',color:'#6f7273',rough:0.15,label:'Cuba de apoio Everfort quadrada slim 36 × 36 cm, cinza esmaltado, ~11 cm de altura (confirmar no anúncio); torneira de parede a 1,16 m; borda a ~1,01 m do piso'},
+  deca:  {w:0.40,d:0.40,r:0.045,h:0.135,z0:0.04,faucet:'wall',color:'#2a2b2d',rough:0.6,label:'Cuba de apoio Deca quadrada 40 × 40 cm Soft Antracite (L.11040.85), 13,5 cm de altura; torneira de parede a 1,16 m; borda a 1,035 m do piso; sobram 2 cm atrás e 2 cm na frente'},
+  decaRect:{w:0.40,d:0.30,r:0.04,h:0.135,z0:0.09,faucet:'deck',color:'#2a2b2d',rough:0.6,label:'Cuba de apoio Deca retangular 40 × 30 cm Soft Antracite (L.13040.85), 13,5 cm de altura; torneira de mesa bica alta atrás; borda a 1,035 m do piso; sobram 10 cm de cada lado e 7 cm na frente'},
+  decaRectWhite:{w:0.40,d:0.30,r:0.04,h:0.135,z0:0.09,faucet:'deck',label:'Cuba de apoio Deca retangular 40 × 30 cm Branco (L.13040.17), 13,5 cm de altura; torneira de mesa bica alta atrás; borda a 1,035 m do piso; sobram 10 cm de cada lado e 7 cm na frente'},
+  oval:  {w:0.50,d:0.35,r:0.175,h:0.12,z0:0.06,faucet:'wall',label:'Cuba de apoio oval 50 × 35 cm, 12 cm de altura; torneira de parede a 1,16 m do piso; borda a 1,02 m do piso'}
+};
+const basinParts={carved:[], vessel:null, deck:[], wall:[]};
 (function(){
-  const s = new THREE.Shape();
-  s.moveTo(0,0); s.lineTo(1.27,0); s.lineTo(1.27,0.15); s.lineTo(0.60,0.15); s.lineTo(0.60,0.46); s.lineTo(0,0.46); s.lineTo(0,0);
-  const hole = new THREE.Path();
-  hole.moveTo(SINK.x0,SINK.z0); hole.lineTo(SINK.x0,SINK.z1); hole.lineTo(SINK.x1,SINK.z1); hole.lineTo(SINK.x1,SINK.z0); hole.lineTo(SINK.x0,SINK.z0);
-  s.holes.push(hole);
-  const g = new THREE.ExtrudeGeometry(s,{depth:TH-0.004, bevelEnabled:true, bevelThickness:0.002, bevelSize:0.002, bevelSegments:2, curveSegments:4});
-  g.rotateX(Math.PI/2); g.translate(0,TOP-0.002,0);
-  const m = new THREE.Mesh(g, mat.stone); m.castShadow=true; m.receiveShadow=true; scene.add(m);
+  function slab(withHole){
+    const s = new THREE.Shape();
+    s.moveTo(0,0); s.lineTo(1.27,0); s.lineTo(1.27,0.15); s.lineTo(0.60,0.15); s.lineTo(0.60,0.46); s.lineTo(0,0.46); s.lineTo(0,0);
+    if(withHole){
+      const hole = new THREE.Path();
+      hole.moveTo(SINK.x0,SINK.z0); hole.lineTo(SINK.x0,SINK.z1); hole.lineTo(SINK.x1,SINK.z1); hole.lineTo(SINK.x1,SINK.z0); hole.lineTo(SINK.x0,SINK.z0);
+      s.holes.push(hole);
+    }
+    const g = new THREE.ExtrudeGeometry(s,{depth:TH-0.004, bevelEnabled:true, bevelThickness:0.002, bevelSize:0.002, bevelSegments:2, curveSegments:4});
+    g.rotateX(Math.PI/2); g.translate(0,TOP-0.002,0);
+    const m = new THREE.Mesh(g, mat.stone); m.castShadow=true; m.receiveShadow=true; scene.add(m); return m;
+  }
+  basinParts.carved.push(slab(true));
+  basinParts.solid=slab(false);
   // backsplash
   box(1.27,0.10,0.02,mat.stone,0.635,TOP+0.05,0.01);
   box(0.02,0.10,0.44,mat.stone,0.01,TOP+0.05,0.24);
   // carved basin: walls + sloped floor + slot drain at the back
   const yb=TOP-TH, deep=0.10, wy=yb-deep/2;
   const cx=(SINK.x0+SINK.x1)/2, cz=(SINK.z0+SINK.z1)/2, sw=SINK.x1-SINK.x0, sd=SINK.z1-SINK.z0;
-  box(0.02,deep,sd+0.04,mat.stone,SINK.x0-0.01,wy,cz);
-  box(0.02,deep,sd+0.04,mat.stone,SINK.x1+0.01,wy,cz);
-  box(sw+0.04,deep,0.02,mat.stone,cx,wy,SINK.z0-0.01);
-  box(sw+0.04,deep,0.02,mat.stone,cx,wy,SINK.z1+0.01);
+  const C=basinParts.carved;
+  C.push(box(0.02,deep,sd+0.04,mat.stone,SINK.x0-0.01,wy,cz));
+  C.push(box(0.02,deep,sd+0.04,mat.stone,SINK.x1+0.01,wy,cz));
+  C.push(box(sw+0.04,deep,0.02,mat.stone,cx,wy,SINK.z0-0.01));
+  C.push(box(sw+0.04,deep,0.02,mat.stone,cx,wy,SINK.z1+0.01));
   const rise=0.035, ang=Math.atan(rise/sd), len=Math.hypot(sd,rise);
-  const fl = box(sw,0.012,len,mat.stone,cx,yb-0.085+rise/2,cz); fl.rotation.x=-ang;
-  box(sw-0.06,0.004,0.014,mat.dark,cx,yb-0.085+0.012,SINK.z0+0.012,{cast:false});
+  const fl = box(sw,0.012,len,mat.stone,cx,yb-0.085+rise/2,cz); fl.rotation.x=-ang; C.push(fl);
+  C.push(box(sw-0.06,0.004,0.014,mat.dark,cx,yb-0.085+0.012,SINK.z0+0.012,{cast:false}));
 })();
 
+/* vessel sink: thin ceramic shell (rounded rectangle, oval or round) sitting on the solid top */
+function buildVessel(o){
+  if(basinParts.vessel){ scene.remove(basinParts.vessel); basinParts.vessel=null; }
+  if(!o.w) return;
+  const grp=new THREE.Group(), t=0.012, cz=o.z0+o.d/2;
+  const vm=o.color ? new MS({color:o.color, roughness:o.rough, envMapIntensity:.85}) : mat.ceramic;
+  const outer=rrShape(o.w,o.d,o.r), inner=rrShape(o.w-2*t,o.d-2*t,Math.max(0.004,o.r-t));
+  outer.holes.push(inner);
+  const wallG=new THREE.ExtrudeGeometry(outer,{depth:o.h-0.006, bevelEnabled:true, bevelThickness:0.004, bevelSize:0.003, bevelSegments:3, curveSegments:32});
+  wallG.rotateX(-Math.PI/2);
+  const wall=new THREE.Mesh(wallG,vm); wall.position.set(MX,TOP+0.003,cz); wall.castShadow=true; wall.receiveShadow=true; grp.add(wall);
+  const botG=new THREE.ExtrudeGeometry(rrShape(o.w-2*t,o.d-2*t,Math.max(0.004,o.r-t)),{depth:0.02, bevelEnabled:false, curveSegments:32});
+  botG.rotateX(-Math.PI/2);
+  const bot=new THREE.Mesh(botG,vm); bot.position.set(MX,TOP,cz); bot.receiveShadow=true; grp.add(bot);
+  cyl(0.022,0.022,0.003,mat.chrome,MX,TOP+0.021,cz,null,{parent:grp,cast:false});
+  cyl(0.015,0.015,0.004,mat.dark,MX,TOP+0.022,cz,null,{parent:grp,cast:false});
+  scene.add(grp); basinParts.vessel=grp;
+}
+
 /* ---------- suspended cabinet (no top, so the basin shows) ---------- */
+const CAB_Y0=0.16;   // gap from the floor to the cabinet bottom
 (function(){
-  const y0=0.30, y1=TOP-TH, h=y1-y0, cy=(y0+y1)/2;
+  const y0=CAB_Y0, y1=TOP-TH, h=y1-y0, cy=(y0+y1)/2;
   cabParts.push(box(0.018,h,0.44,mat.cabinet,0.009,cy,0.22));
   cabParts.push(box(0.018,h,0.44,mat.cabinet,0.591,cy,0.22));
   cabParts.push(box(0.60,0.018,0.44,mat.cabinet,0.30,y0+0.009,0.22));
@@ -953,35 +1033,36 @@ const SINK = {x0:0.09, x1:0.51, z0:0.09, z1:0.37};
   cyl(0.011,0.011,0.022,mat.nickel,0.328,y1-0.06,0.467,'z');
 })();
 
-/* ---------- LED under the hanging sink cabinet ---------- */
-const UNDER_LED={parts:[],light:null};
+
+/* ---------- faucet: deck-mounted behind the sink, or wall-mounted above the backsplash ---------- */
 (function(){
-  const y0=0.30;
-  const strip=new THREE.Mesh(new THREE.BoxGeometry(0.56,0.005,0.012), new THREE.MeshBasicMaterial({color:new THREE.Color(1.7,1.4,1.0), toneMapped:false}));
-  strip.position.set(0.30,y0-0.003,0.36); scene.add(strip);
-  function glowCanvas(w,h,draw){ const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h); const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; return t; }
-  const gmat=function(t){ return new THREE.MeshBasicMaterial({map:t, color:new THREE.Color(0.4,0.28,0.14), transparent:true, blending:THREE.AdditiveBlending, depthWrite:false, toneMapped:false}); };
-  // pool of light on the floor
-  const ft=glowCanvas(256,256,function(g,w,h){ g.shadowColor='rgba(255,205,140,1)'; g.shadowBlur=40; g.fillStyle='rgba(255,205,140,.85)'; g.fillRect(52,44,w-104,h-88); });
-  const floorGlow=new THREE.Mesh(new THREE.PlaneGeometry(0.86,0.70), gmat(ft));
-  floorGlow.rotation.x=-Math.PI/2; floorGlow.position.set(0.30,0.002,0.26); scene.add(floorGlow);
-  // wash on the wall below the cabinet, brighter near the floor
-  const wt=glowCanvas(64,128,function(g,w,h){ const gr=g.createLinearGradient(0,0,0,h); gr.addColorStop(0,'rgba(255,205,140,.15)'); gr.addColorStop(1,'rgba(255,205,140,.6)'); g.fillStyle=gr; g.fillRect(0,0,w,h); });
-  const wallGlow=new THREE.Mesh(new THREE.PlaneGeometry(0.62,y0), gmat(wt));
-  wallGlow.position.set(0.30,y0/2,0.002); scene.add(wallGlow);
-  const l={intensity:0};
-  UNDER_LED.parts=[strip,floorGlow,wallGlow]; UNDER_LED.light=l;
+  const x=MX, z=0.055, D=basinParts.deck, W=basinParts.wall;
+  D.push(cyl(0.024,0.026,0.012,mat.chrome,x,TOP+0.006,z));
+  D.push(cyl(0.016,0.018,0.22,mat.chrome,x,TOP+0.12,z));
+  D.push(box(0.026,0.018,0.14,mat.chrome,x,TOP+0.215,z+0.07));
+  D.push(cyl(0.008,0.008,0.012,mat.dark,x,TOP+0.205,z+0.13,null,{cast:false}));
+  const lever = box(0.012,0.012,0.07,mat.chrome,x,TOP+0.235,z-0.01); lever.rotation.x=0.5; D.push(lever);
+  const wy=TOP+0.26;
+  W.push(cyl(0.032,0.032,0.008,mat.chrome,x,wy,0.004,'z'));
+  W.push(box(0.024,0.016,0.20,mat.chrome,x,wy,0.10));
+  W.push(cyl(0.008,0.008,0.012,mat.dark,x,wy-0.009,0.19,null,{cast:false}));
+  W.push(cyl(0.026,0.026,0.008,mat.chrome,x+0.11,wy,0.004,'z'));
+  W.push(cyl(0.006,0.006,0.04,mat.chrome,x+0.11,wy,0.024,'z'));
+  W.push(box(0.012,0.01,0.06,mat.chrome,x+0.11,wy+0.02,0.04));
 })();
 
-/* ---------- faucet ---------- */
-(function(){
-  const x=MX, z=0.055;
-  cyl(0.024,0.026,0.012,mat.chrome,x,TOP+0.006,z);
-  cyl(0.016,0.018,0.22,mat.chrome,x,TOP+0.12,z);
-  const sp = box(0.026,0.018,0.14,mat.chrome,x,TOP+0.215,z+0.07);
-  cyl(0.008,0.008,0.012,mat.dark,x,TOP+0.205,z+0.13,null,{cast:false});
-  const lever = box(0.012,0.012,0.07,mat.chrome,x,TOP+0.235,z-0.01); lever.rotation.x=0.5;
-})();
+let basinStyle='carved';
+function setBasin(v){
+  basinStyle=v; const o=BASINS[v], carved=v==='carved';
+  basinParts.carved.forEach(m=> m.visible=carved);
+  basinParts.solid.visible=!carved;
+  buildVessel(o);
+  const wall=o.faucet==='wall';
+  basinParts.deck.forEach(m=> m.visible=!wall);
+  basinParts.wall.forEach(m=> m.visible=wall);
+  const el=document.getElementById('sheet-basin'); if(el) el.textContent=o.label;
+}
+setBasin('carved');
 
 /* ---------- toilet (same position as today) ---------- */
 const TX=0.935;
@@ -1051,7 +1132,7 @@ CEIL_SPOTS.forEach(function(p,i){
   }
 });
 const led = new THREE.PointLight(0xffe0b8, 0.55, 1.6, 2); led.position.set(MX,1.12,0.12); scene.add(led);
-const win = new THREE.PointLight(0xf2ece2, 0.18, 2.2, 2); win.position.set(1.02,1.82,0.25); scene.add(win);
+const win = new THREE.PointLight(0xf2ece2, 0.18, 2.2, 2); win.position.set(WIN.x0+WIN.w/2,WIN.y0+WIN.h/2,0.25); scene.add(win);
 
 /* ---------- measurements (main camera only, so they don't show in the mirror) ---------- */
 const dims = new THREE.Group(); scene.add(dims);
@@ -1101,15 +1182,17 @@ function buildUnitDims(){
   if(unitDims){ dims.remove(unitDims); unitDims.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material && o.material.map) o.material.map.dispose(); }); }
   unitDims=new THREE.Group(); dims.add(unitDims);
   const L=LAYOUTS[currentLayout], x1=L.x1, z=UNIT_D+0.01;
-  dim([x1+0.025,2.05,0],[x1+0.025,2.05,UNIT_D],'15 cm',[1,0,0],[0.08,0.03,0.05],unitDims);
+  dim([x1+0.025,UNIT_Y1+0.03,0],[x1+0.025,UNIT_Y1+0.03,UNIT_D],'15 cm',[1,0,0],[0.08,0.03,0.05],unitDims);
   if(L.split){
-    dim([x1+0.04,L.split,z],[x1+0.04,UNIT_Y1,z],'55 cm',[1,0,0],[0.08,0,0],unitDims);
+    dim([x1+0.04,L.split,z],[x1+0.04,UNIT_Y1,z],Math.round((UNIT_Y1-L.split)*100)+' cm',[1,0,0],[0.08,0,0],unitDims);
     dim([x1+0.04,L.y0,z],[x1+0.04,L.split,z],'29 cm',[1,0,0],[0.08,0,0],unitDims);
   } else {
-    dim([0,2.07,z],[x1,2.07,z],Math.round(x1*100)+' cm',[0,1,0],[0,0.045,0],unitDims);
+    dim([0,UNIT_Y1+0.05,z],[x1,UNIT_Y1+0.05,z],Math.round(x1*100)+' cm',[0,1,0],[0,0.045,0],unitDims);
     dim([0.02,L.y0,z],[0.02,UNIT_Y1,z],Math.round((UNIT_Y1-L.y0)*100)+' cm',[1,0,0],[0.08,0,0],unitDims);
+    dim([0.02,TOP,z],[0.02,L.y0,z],Math.round((L.y0-TOP)*100)+' cm até a bancada',[1,0,0],[0.14,0,0],unitDims);
+    dim([0.48,TOP+0.10,0.03],[0.48,L.y0,0.03],Math.round((L.y0-TOP-0.10)*100)+' cm',[1,0,0],[0.06,0,0],unitDims);
     dim([x1,L.right[1]+0.06,z],[GX,L.right[1]+0.06,z],'prateleiras '+Math.round((GX-x1)*100)+' cm',[0,1,0],[0,0.045,0],unitDims);
-    if(currentLayout==='window') dim([x1,1.95,0.06],[0.80,1.95,0.06],'3 cm',[0,1,0],[0.02,0.06,0],unitDims);
+    if(currentLayout==='window') dim([x1,1.95,0.06],[WIN.x0,1.95,0.06],Math.round((WIN.x0-x1)*100)+' cm',[0,1,0],[0.02,0.06,0],unitDims);
   }
   unitDims.traverse(o=> o.layers.set(1));
 }
@@ -1119,11 +1202,6 @@ fontReady.catch(()=>{}).then(buildDims);
 document.getElementById('dims').addEventListener('change', e=> { dims.visible = e.target.checked; });
 document.getElementById('led').addEventListener('change', e=> { ledOn = e.target.checked; applyLED(); });
 document.getElementById('sled').addEventListener('change', e=> { shelfLedOn = e.target.checked; applyShelfLED(); });
-document.getElementById('uled').addEventListener('change', function(e){
-  const on=e.target.checked;
-  UNDER_LED.parts.forEach(m=> m.visible=on);
-  
-});
 document.getElementById('nled').addEventListener('change', function(e){
   const on=e.target.checked;
   NICHE_LED.parts.forEach(m=> m.visible=on);
@@ -1174,9 +1252,12 @@ wireGroup('sconce', function(v){ sconceStyle=v; buildUnit(currentLayout); });
 wireGroup('wall', function(v){ mat.wall.map=wallTexes[v]; mat.wall.roughness=wallRough[v]; mat.wall.needsUpdate=true; });
 wireGroup('floor', function(v){
   if(v==='grain'){ mat.floor.map=floorGrainTex; mat.floor.color.set('#b4b6b3'); mat.floor.bumpMap=floorGrainBump; mat.floor.bumpScale=.0015; mat.floor.roughness=.32; }
+  else if(v==='cement'){ mat.floor.map=floorCementTex; mat.floor.color.set('#ffffff'); mat.floor.bumpMap=floorGrainBump; mat.floor.bumpScale=.001; mat.floor.roughness=.55; }
+  else if(v==='vein'){ mat.floor.map=floorVeinTex; mat.floor.color.set('#ffffff'); mat.floor.bumpMap=null; mat.floor.roughness=.4; }
   else { mat.floor.map=floorTex; mat.floor.color.set('#ffffff'); mat.floor.bumpMap=null; mat.floor.roughness=.24; }
   mat.floor.needsUpdate=true;
 });
+wireGroup('basin', v=> setBasin(v));
 wireGroup('stone', function(v){ mat.stone.map=stoneTex[v]; mat.stone.roughness=stoneRough[v]; mat.stone.needsUpdate=true; });
 wireGroup('cab', function(v){
   if(v==='oak'){ mat.cabinet.map=oakTex; mat.cabinet.color.set('#ffffff'); mat.cabinet.roughness=.55; }
@@ -1193,7 +1274,10 @@ function resize(){
 }
 window.addEventListener('resize', resize);
 
-goTo('front', true);
+const qs=new URLSearchParams(location.search);
+if(qs.get('floor')){ const v=qs.get('floor'); document.querySelector('[data-group="floor"] button[data-v="'+v+'"]')?.click(); }
+if(qs.get('basin')){ const v=qs.get('basin'); document.querySelectorAll('[data-group="basin"] button').forEach(x=> x.setAttribute('aria-pressed',String(x.dataset.v===v))); setBasin(v); }
+goTo(qs.get('view')||'front', true);
 function ease(t){ return t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2; }
 let first=true;
 function frame(now){
