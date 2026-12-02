@@ -938,7 +938,7 @@ function buildUnit(key){
   const s1=document.getElementById('sheet-unit'), s2=document.getElementById('sheet-shelves');
   if(s1) s1.textContent=L.sheet1; if(s2) s2.textContent=L.sheet2;
   const sGap=document.getElementById('sheet-unitgap'), g=Math.round((L.y0-TOP)*100);
-  if(sGap) sGap.textContent='Base do armário a '+String(L.y0.toFixed(2)).replace('.',',')+' m do piso: '+g+' cm acima da bancada, '+(g-10)+' cm acima da rodabanca, ~'+Math.round((L.y0-(TOP+0.225))*100)+' cm acima da torneira de mesa (cuba de apoio: ~'+Math.round((L.y0-1.02)*100)+' cm acima da borda)';
+  if(sGap) sGap.textContent='Base do armário a '+String(L.y0.toFixed(2)).replace('.',',')+' m do piso: '+g+' cm acima da bancada, '+(g-10)+' cm acima da rodabanca, ~'+Math.round((L.y0-(TOP+0.30))*100)+' cm acima da torneira de mesa (cuba de apoio: ~'+Math.round((L.y0-1.02)*100)+' cm acima da borda)';
   const s4=document.getElementById('sheet-sconce');
   const side=Math.round(w*25);
   if(s4) s4.textContent = ({
@@ -961,12 +961,12 @@ const SINK = {x0:0.09, x1:0.51, z0:0.09, z1:0.37};
 // vessel options: w x d footprint, corner radius r, height h, z0 = back edge, faucet 'deck' (behind the sink) or 'wall'
 const BASINS = {
   carved:{label:'Cuba esculpida 42 × 28 cm, ralo oculto no fundo'},
-  round: {w:0.35,d:0.35,r:0.175,h:0.12,z0:0.09,faucet:'deck',label:'Cuba de apoio redonda Ø 35 cm, 12 cm de altura; torneira de mesa bica alta atrás; borda a 1,02 m do piso'},
-  rect:  {w:0.45,d:0.32,r:0.035,h:0.12,z0:0.09,faucet:'deck',label:'Cuba de apoio retangular 45 × 32 cm, 12 cm de altura; torneira de mesa bica alta atrás; borda a 1,02 m do piso'},
+  round: {w:0.35,d:0.35,r:0.175,h:0.12,z0:0.09,faucet:'deck',label:'Cuba de apoio redonda Ø 35 cm, 12 cm de altura; torneira de mesa bica alta quadrada atrás (30 cm de altura, bica 15 cm, saída a 25 cm da bancada); borda a 1,02 m do piso'},
+  rect:  {w:0.45,d:0.32,r:0.035,h:0.12,z0:0.09,faucet:'deck',label:'Cuba de apoio retangular 45 × 32 cm, 12 cm de altura; torneira de mesa bica alta quadrada atrás (30 cm de altura, bica 15 cm, saída a 25 cm da bancada); borda a 1,02 m do piso'},
   everfort:{w:0.36,d:0.36,r:0.02,h:0.11,z0:0.05,faucet:'wall',color:'#6f7273',rough:0.15,label:'Cuba de apoio Everfort quadrada slim 36 × 36 cm, cinza esmaltado, ~11 cm de altura (confirmar no anúncio); torneira de parede a 1,16 m; borda a ~1,01 m do piso'},
   deca:  {w:0.40,d:0.40,r:0.045,h:0.135,z0:0.04,faucet:'wall',color:'#2a2b2d',rough:0.6,label:'Cuba de apoio Deca quadrada 40 × 40 cm Soft Antracite (L.11040.85), 13,5 cm de altura; torneira de parede a 1,16 m; borda a 1,035 m do piso; sobram 2 cm atrás e 2 cm na frente'},
-  decaRect:{w:0.40,d:0.30,r:0.04,h:0.135,z0:0.09,faucet:'deck',color:'#2a2b2d',rough:0.6,label:'Cuba de apoio Deca retangular 40 × 30 cm Soft Antracite (L.13040.85), 13,5 cm de altura; torneira de mesa bica alta atrás; borda a 1,035 m do piso; sobram 10 cm de cada lado e 7 cm na frente'},
-  decaRectWhite:{w:0.40,d:0.30,r:0.04,h:0.135,z0:0.09,faucet:'deck',label:'Cuba de apoio Deca retangular 40 × 30 cm Branco (L.13040.17), 13,5 cm de altura; torneira de mesa bica alta atrás; borda a 1,035 m do piso; sobram 10 cm de cada lado e 7 cm na frente'},
+  decaRect:{w:0.40,d:0.30,r:0.04,h:0.135,z0:0.09,faucet:'deck',color:'#2a2b2d',rough:0.6,label:'Cuba de apoio Deca retangular 40 × 30 cm Soft Antracite (L.13040.85), 13,5 cm de altura; torneira de mesa bica alta quadrada atrás (30 cm de altura, bica 15 cm, saída a 25 cm da bancada); borda a 1,035 m do piso; sobram 10 cm de cada lado e 7 cm na frente'},
+  decaRectWhite:{w:0.40,d:0.30,r:0.04,h:0.135,z0:0.09,faucet:'deck',label:'Cuba de apoio Deca retangular 40 × 30 cm Branco (L.13040.17), 13,5 cm de altura; torneira de mesa bica alta quadrada atrás (30 cm de altura, bica 15 cm, saída a 25 cm da bancada); borda a 1,035 m do piso; sobram 10 cm de cada lado e 7 cm na frente'},
   oval:  {w:0.50,d:0.35,r:0.175,h:0.12,z0:0.06,faucet:'wall',label:'Cuba de apoio oval 50 × 35 cm, 12 cm de altura; torneira de parede a 1,16 m do piso; borda a 1,02 m do piso'}
 };
 const basinParts={carved:[], vessel:null, deck:[], wall:[]};
@@ -1038,11 +1038,14 @@ const CAB_Y0=0.16;   // gap from the floor to the cabinet bottom
 /* ---------- faucet: deck-mounted behind the sink, or wall-mounted above the backsplash ---------- */
 (function(){
   const x=MX, z=0.055, D=basinParts.deck, W=basinParts.wall;
-  D.push(cyl(0.024,0.026,0.012,mat.chrome,x,TOP+0.006,z));
-  D.push(cyl(0.016,0.018,0.22,mat.chrome,x,TOP+0.12,z));
-  D.push(box(0.026,0.018,0.14,mat.chrome,x,TOP+0.215,z+0.07));
-  D.push(cyl(0.008,0.008,0.012,mat.dark,x,TOP+0.205,z+0.13,null,{cast:false}));
-  const lever = box(0.012,0.012,0.07,mat.chrome,x,TOP+0.235,z-0.01); lever.rotation.x=0.5; D.push(lever);
+  // square tall deck faucet: 30 cm total, 15 cm spout, outlet 25 cm above the counter
+  const c=0.035;
+  D.push(box(c+0.006,0.006,c+0.006,mat.chrome,x,TOP+0.003,z));             // base plate
+  D.push(box(c,0.275,c,mat.chrome,x,TOP+0.1375,z));                         // column, up to 27,5 cm
+  D.push(box(c,0.022,0.15,mat.chrome,x,TOP+0.264,z-c/2+0.075));             // spout, 15 cm long, bottom at 25,3 cm
+  D.push(cyl(0.009,0.009,0.004,mat.dark,x,TOP+0.251,z-c/2+0.135,null,{cast:false})); // aerator, outlet at 25 cm
+  D.push(box(0.026,0.015,0.026,mat.chrome,x,TOP+0.2825,z-0.003));           // lever block
+  D.push(box(0.024,0.005,0.07,mat.chrome,x,TOP+0.2975,z+0.022));           // flat lever plate, top at 30 cm
   const wy=TOP+0.26;
   W.push(cyl(0.032,0.032,0.008,mat.chrome,x,wy,0.004,'z'));
   W.push(box(0.024,0.016,0.20,mat.chrome,x,wy,0.10));
