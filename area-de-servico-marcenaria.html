@@ -13,10 +13,11 @@
   .sheet{margin:20px auto;width:min(1100px,96vw);background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.2)}
   .sheet svg{display:block;width:100%;height:auto}
   body.solo{background:#fff} body.solo .bar{display:none} body.solo .sheet{margin:0;width:1100px;box-shadow:none}
+  .bar a{font-size:13px;color:#245f57} .bar a.home{font-weight:600;text-decoration:none;margin-right:6px}
 </style>
 </head>
 <body>
-<div class="bar"><h1>Área de serviço: desenhos para o marceneiro</h1><span id="btns"></span></div>
+<div class="bar"><a class="home" href="./">← Início</a><h1>Área de serviço: desenhos para o marceneiro</h1><span id="btns"></span></div>
 <div id="sheets"></div>
 <script>
 "use strict";
@@ -339,6 +340,7 @@ SHEETS.forEach(sh=>{
   if(only && only!==sh.id) return;
   const wrapEl=document.createElement('div'); wrapEl.className='sheet'; wrapEl.appendChild(sh.draw()); host.appendChild(wrapEl);
   const b=document.createElement('button'); b.textContent='PNG: '+sh.name; b.onclick=()=>downloadPNG(sh.id,wrapEl.querySelector('svg')); btns.appendChild(b);
+  const ln=document.createElement('a'); ln.href='marcenaria/area-de-servico/'+sh.id+'.png'; ln.target='_blank'; ln.textContent='(abrir)'; btns.appendChild(ln);
 });
 const all=document.createElement('button'); all.textContent='Baixar todos'; all.onclick=()=>[...btns.querySelectorAll('button')].filter(b=>b!==all).forEach((b,i)=>setTimeout(()=>b.click(),i*400)); btns.appendChild(all);
 

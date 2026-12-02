@@ -13,14 +13,15 @@
   .sheet{margin:20px auto;width:min(1100px,96vw);background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.2)}
   .sheet svg{display:block;width:100%;height:auto}
   body.solo{background:#fff} body.solo .bar{display:none} body.solo .sheet{margin:0;width:1100px;box-shadow:none}
+  .bar a{font-size:13px;color:#245f57} .bar a.home{font-weight:600;text-decoration:none;margin-right:6px}
 </style>
 </head>
 <body>
-<div class="bar"><h1>Marmoraria: desenhos técnicos</h1><span id="btns"></span></div>
+<div class="bar"><a class="home" href="./">← Início</a><h1>Marmoraria: desenhos técnicos</h1><span id="btns"></span></div>
 <div id="sheets"></div>
 <script>
 "use strict";
-/* All measures in cm. Values match index.html (stone countertop with carved sink).
+/* All measures in cm. Values match banheiro.html (stone countertop with carved sink).
    x = along the back wall, from the side wall (0) to the shower glass (127).
    z = depth, from the back wall (0) toward the room.  y = height from the floor. */
 const RED='#d10000', NS='http://www.w3.org/2000/svg';
@@ -231,6 +232,7 @@ SHEETS.forEach(sh=>{
   const H=frame(svg,sh.id); sh.draw(svg,H); titleBlock(svg,sh);
   const wrapEl=document.createElement('div'); wrapEl.className='sheet'; wrapEl.appendChild(svg); host.appendChild(wrapEl);
   const b=document.createElement('button'); b.textContent='PNG: '+sh.name; b.onclick=()=>downloadPNG(sh.id,svg); btns.appendChild(b);
+  const ln=document.createElement('a'); ln.href='marmoraria/'+sh.id+'.png'; ln.target='_blank'; ln.textContent='(abrir)'; btns.appendChild(ln);
 });
 const all=document.createElement('button'); all.textContent='Baixar todos'; all.onclick=()=>[...btns.querySelectorAll('button')].filter(b=>b!==all).forEach((b,i)=>setTimeout(()=>b.click(),i*400)); btns.appendChild(all);
 
