@@ -81,6 +81,29 @@ const PIECES=[
       plan: [ {a:[0,0],b:[70,0],off:-22,t:'70'}, {a:[0,0],b:[0,-42],off:-22,t:'42'} ],
       cut:  [ {a:[5,0],b:[40,0],off:18,t:'gaveta 35'}, {a:[42,0],b:[42,80],off:24,t:'80'} ]
     }},
+  { id:'torre', projeto:'Área de serviço / Torre de limpeza',
+    nota:'2 PORTAS DE ABRIR, PUXADOR VERTICAL, SEM DIVISÓRIA',
+    extra:['Suspensa a 15 cm do piso, topo a 215 cm. De 197 a 266 cm da parede esquerda, 5 cm até o batente da porta.',
+           'MDF Cinza Cristal 18 mm, fundo 6 mm. Sem divisória; 1 prateleira a 190 cm do piso: 172,3 livres embaixo (vassouras), 22,3 em cima (produtos).',
+           'Portas 34,2 × 199,7 (folga 1,5 mm). Puxadores pretos verticais de 80 cm, de 75 a 155 cm do piso, a 4 cm da junta.'],
+    cut:20,
+    boxes:[
+      B(1.8,67.2,1.8,198.2,0,0.6),
+      B(0,1.8,0,200,0,28.2), B(67.2,69,0,200,0,28.2),
+      B(1.8,67.2,0,1.8,0,28.2), B(1.8,67.2,198.2,200,0,28.2),
+      B(1.8,67.2,174.1,175.9,0.6,27.2),
+      B(0.15,34.35,0.15,199.85,28.2,30,'door'), B(34.65,68.85,0.15,199.85,28.2,30,'door'),
+      B(29.75,30.95,60,140,30,32,'pull'), B(38.05,39.25,60,140,30,32,'pull')
+    ],
+    dims:{
+      front:[ {a:[0,200],b:[69,200],off:-22,t:'69'}, {a:[0,0],b:[0,200],off:-24,t:'200'}, {a:[0.15,0],b:[34.35,0],off:28,t:'34,2'}, {a:[34.65,0],b:[68.85,0],off:28,t:'34,2'},
+              {a:[68.85,0.15],b:[68.85,199.85],off:22,t:'199,7'}, {a:[12,0],b:[12,60],off:0,t:'60'}, {a:[12,60],b:[12,140],off:0,t:'puxador 80'} ],
+      inner:[ {a:[0,200],b:[69,200],off:-22,t:'69'}, {a:[1.8,130],b:[67.2,130],off:0,t:'65,4'}, {a:[0,0],b:[0,200],off:-24,t:'200'},
+              {a:[20,1.8],b:[20,174.1],off:0,t:'172,3'}, {a:[20,175.9],b:[20,198.2],off:0,t:'22,3'}, {a:[69,0],b:[69,175],off:22,t:'175'} ],
+      side: [ {a:[0,200],b:[30,200],off:-20,t:'30'}, {a:[0,0],b:[28.2,0],off:18,t:'28,2'}, {a:[28.2,0],b:[30,0],off:18,t:'1,8',small:1}, {a:[0,0],b:[0,200],off:-24,t:'200'} ],
+      plan: [ {a:[0,0],b:[69,0],off:-22,t:'69'}, {a:[0,0],b:[0,-30],off:-22,t:'30'} ],
+      cut:  [ {a:[0,200],b:[28.2,200],off:-20,t:'28,2'}, {a:[0,0],b:[0.6,0],off:18,t:'0,6',small:1}, {a:[28.2,0],b:[28.2,200],off:26,t:'200'} ]
+    }},
   { id:'painel', projeto:'Área de serviço / Painel freijó',
     nota:'PAINEL EM L, 2 PEÇAS, RECORTES PARA TOMADA',
     extra:['Chapa freijó 15 mm fixa na parede. Peça A 65 × 135: atrás do freezer, de 62 a 127 cm da parede esquerda, de 15 a 150 cm do piso.',
@@ -275,7 +298,7 @@ function drawElevation(o){
   // exposed render (behind the projetado)
   // wood panel A + B
   R(62,127,15,150,{fill:'#f3e6d4'}); R(127,197,95,150,{fill:'#f3e6d4'});
-  label(94.5,100,'painel freijó A',8.5,'#7b4a2c'); label(222,120,'← painel freijó B',8.5,'#7b4a2c');
+  label(94.5,100,'painel freijó A',8.5,'#7b4a2c'); label(150,145.5,'painel freijó B',8.5,'#7b4a2c');
   // freezer (appliance, dashed)
   R(67.25,121.75,0,85,dash); label(94.5,45,'freezer',9.5,'#777');
   // fruteira + tampo
@@ -288,14 +311,20 @@ function drawElevation(o){
   R(62,197,150,215); el('line',{x1:X(129.5),y1:Y(150),x2:X(129.5),y2:Y(215),stroke:'#111'},g);
   [[85.75,105.75],[152.25,172.25]].forEach(p=> R(p[0],p[1],153.65,155.15,{fill:'#111'}));
   label(95,160,'aéreo',10);
+  // torre de limpeza: 2 doors, vertical pulls near the joint, shelf at 190 (dashed, behind the doors)
+  R(197,266,15,215); el('line',{x1:X(231.5),y1:Y(15),x2:X(231.5),y2:Y(215),stroke:'#111'},g);
+  [[226.75,227.95],[235.05,236.25]].forEach(p=> R(p[0],p[1],75,155,{fill:'#111'}));
+  el('line',{x1:X(199),y1:Y(190),x2:X(264),y2:Y(190),stroke:'#777','stroke-dasharray':'4 3','stroke-width':.9},g);
+  txt(g,X(214),Y(192.5),'prateleira',8,{anchor:'middle',fill:'#777'});
+  label(212,120,'torre',9); label(212,110,'limpeza',9);
   // exposed render, drawn last as an outline: it sits behind the panel and the aéreo
   R(76,185,137,204,{fill:'none',stroke:'#c06000','stroke-dasharray':'5 3','stroke-width':1.3}); label(155,196,'reboco exposto (fica atrás)',8.5,'#c06000');
   // outlets: plate 11,5 × 7,5
   [[105,30],[175,137]].forEach(p=>{ R(p[0],p[0]+11.5,p[1],p[1]+7.5,{fill:'#fff',stroke:RED,'stroke-width':1.2}); el('circle',{cx:X(p[0]+5.75),cy:Y(p[1]+3.75),r:2.2,fill:'none',stroke:RED},g); });
-  txt(g,X(117),Y(32),'tomada freezer',8.5,{fill:RED}); txt(g,X(187.5),Y(139),'tomada forno',8.5,{fill:RED});
+  txt(g,X(117),Y(32),'tomada freezer',8.5,{fill:RED}); txt(g,X(173.5),Y(133.5),'tomada forno',8.5,{anchor:'end',fill:RED});
 
   // dimensions (view coords = wall cm)
-  const end=197, xs=[0,62,127,197,271];
+  const end=266, xs=[0,62,127,197,266,271];
   for(let i=0;i<xs.length-1;i++) dim(g,X,Y,{a:[xs[i],WALL.h],b:[xs[i+1],WALL.h],off:-22,t:String(xs[i+1]-xs[i])});
   dim(g,X,Y,{a:[0,WALL.h],b:[end,WALL.h],off:-46,t:'da parede esquerda ao fim do móvel: '+end});
   dim(g,X,Y,{a:[0,WALL.h],b:[WALL.w,WALL.h],off:-70,t:'parede 374'});
@@ -315,16 +344,16 @@ function drawElevation(o){
   const tx=880; let ty=110;
   const line=(t,b)=>{ txt(svg,tx,ty,t,b?11:10,{fill:'#111'}); ty+=b?17:14; };
   line('Profundidades (da parede)',1);
-  line('Aéreo: 35'); line('Fruteira: 40; tampo: 42'); line('Painel freijó: 1,5');
+  line('Aéreo: 35'); line('Fruteira: 40; tampo: 42'); line('Torre: 30'); line('Painel freijó: 1,5');
   line('Freezer: 49,5 (a 5 da parede)'); ty+=8;
   line('Passagem até o tanque',1);
-  line('Freezer: 48'); line('Fruteira: 60'); line('Parede livre: 102'); ty+=8;
+  line('Freezer: 48'); line('Fruteira: 60'); line('Torre: 72'); ty+=8;
   line('Tomadas (placa 4×2)',1);
   line('Medida até a borda esquerda'); line('e até a base da placa'); line('Freezer: 10 A, forno: 20 A');
 
   txt(svg,X(WALL.w/2),Y(0)+40,'Vista da parede (elevação), medidas em cm',15,{anchor:'middle'});
   titleBlock(svg,o.projeto,INFO+' Distâncias na horizontal a partir da parede esquerda (porta de vidro); alturas a partir do piso. Freezer, forno e reboco exposto em tracejado: não fazem parte da marcenaria. '+
-    'Módulos: aéreo (150 a 215 cm), fruteira com tampo e painel freijó (2 peças). Depois do móvel, parede livre de 74 cm (de 197 cm até o batente da porta). '+
+    'Módulos: aéreo (150 a 215 cm), fruteira com tampo, painel freijó (2 peças) e torre de limpeza (197 a 266 cm, 15 a 215 cm). Da torre ao batente da porta: 5 cm. '+
     'Móveis suspensos, sem rodapé.');
   return svg;
 }

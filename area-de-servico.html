@@ -91,7 +91,8 @@ summary{cursor:pointer;font-size:14px;font-weight:600}
       <legend>Projetado</legend>
       <div class="seg" data-group="proj">
         <button data-v="none" aria-pressed="false">Sem projetado</button>
-        <button data-v="semTorre" aria-pressed="true">Fruteira + forno, sem torre</button>
+        <button data-v="comTorre" aria-pressed="true">Fruteira + forno + torre</button>
+        <button data-v="semTorre" aria-pressed="false">Fruteira + forno, sem torre</button>
       </div>
     </fieldset>
     <label class="check"><input type="checkbox" id="open"> Ver por dentro (sem portas, com medidas internas)</label>
@@ -131,7 +132,7 @@ summary{cursor:pointer;font-size:14px;font-weight:600}
     <p class="note">O freezer fica num nicho aberto (a tampa abre para cima, até ~1,30 m) e o projetado para 5 cm antes do batente da porta de 96 cm. Na frente do freezer sobram 48 cm até a linha do tanque.</p>
     <p class="note">Em azul: medidas que você passou. Em marrom: estimadas pelas fotos, confira com a trena.</p>
     <p class="note"><a href="./">← Início</a></p>
-    <p class="note"><a href="area-de-servico-marcenaria.html" target="_blank">Desenhos técnicos da marcenaria</a> · PNG: <a href="marcenaria/area-de-servico/parede.png" target="_blank">parede</a>, <a href="marcenaria/area-de-servico/aereo.png" target="_blank">aéreo</a>, <a href="marcenaria/area-de-servico/fruteira.png" target="_blank">fruteira</a>, <a href="marcenaria/area-de-servico/painel.png" target="_blank">painel</a></p>
+    <p class="note"><a href="area-de-servico-marcenaria.html" target="_blank">Desenhos técnicos da marcenaria</a> · PNG: <a href="marcenaria/area-de-servico/parede.png" target="_blank">parede</a>, <a href="marcenaria/area-de-servico/aereo.png" target="_blank">aéreo</a>, <a href="marcenaria/area-de-servico/fruteira.png" target="_blank">fruteira</a>, <a href="marcenaria/area-de-servico/painel.png" target="_blank">painel</a>, <a href="marcenaria/area-de-servico/torre.png" target="_blank">torre</a></p>
     <p class="hint">Arraste para girar. Botão direito ou dois dedos movem a vista. Role ou faça pinça para dar zoom.</p>
   </div>
 </aside>
@@ -582,6 +583,36 @@ function commonDims(xa,towerD,xe){
 const OPTIONS = {
   none: {name:'Sem projetado', sheet:[], build(){}, dims(){}},
 
+  // ---- fruteira + oven + 69 cm cleaning tower on the right, up to 5 cm before the 96 cm door's jamb ----
+  comTorre: {
+    name:'Fruteira + forno + torre',
+    sheet:['Largura 204 cm, de 62 cm a 2,66 m','Fruteira 70 cm em MDF branco: 3 gavetas com frente de vidro e fundo ripado, corrediça telescópica, 40 cm de profundidade (41,8 com as frentes), tampo freijó (42 cm) a 95 cm',
+                'Forno elétrico de bancada sobre a fruteira: 48 L × 36 A × 33 P cm, mais 3 cm dos botões (36 cm no total)','Forno no tampo: 3,5 cm livres atrás até o painel, 1 cm do botão até a frente do tampo, 11 cm de cada lado',
+                '<span class="est">Folga do forno até o aéreo: 17,5 cm; veja no manual a folga mínima de ventilação</span>',
+                '<b>Tomadas</b> (placa 4×2 de 11,5 × 7,5 cm deitada; do piso até a base da placa, da parede lateral até a borda da placa):','Forno: 1,37 m do piso, 175 cm da parede esquerda (borda esquerda): 4,5 cm acima do forno, 5,5 cm abaixo do aéreo, 10,5 cm antes da torre; 20 A, circuito próprio','Freezer: 30 cm do piso, 105 cm da parede esquerda (borda esquerda): atrás do freezer, 10,5 cm antes da fruteira; 10 A, circuito próprio','<span class="est">Atrás do freezer sobram ~3,5 cm até o painel: use plugue em L (90°)</span>','Torre de limpeza 69 cm, 30 cm de profundidade, suspensa de 15 cm a 2,15 m, 2 portas, 1 prateleira a 1,90 m (vassouras embaixo, produtos em cima)','Painel freijó até 1,50 m: atrás do freezer desde 15 cm do piso, sobre a fruteira desde o tampo (95 cm)','Reboco exposto (76 → 185 cm da parede esquerda, 1,37 → ~2,04 m do piso) fica todo coberto: painel freijó até 1,50 m, aéreo de 1,50 a 2,15 m, ambos de 62 a 197 cm','Aéreo cinza 135 × 65 cm, 35 cm de profundidade, 2 portas de 67,5 cm, 1 prateleira a 1,82 m, puxadores embaixo das portas','Cinza Cristal + freijó, puxadores pretos','Passagem: 48 cm no freezer, 60 cm na fruteira, 72 cm na torre',
+                '<b>Distâncias na parede</b> (a partir da parede da porta de vidro):','0 → 62 cm: canto livre (passagem da porta de vidro)','62 → 127 cm: nicho do freezer (65 cm)','127 → 197 cm: fruteira (70 cm)','197 → 266 cm: torre (69 cm)','266 → 271 cm: folga de 5 cm até o batente da porta de 96 cm','Do fim do projetado à parede do fundo: 108 cm (porta + batentes)',
+                '<b>Alturas</b> (a partir do piso):','Projetado: 15 → 215 cm (2 m de altura)','Móvel suspenso, sem rodapé: 15 cm livres do piso','Gavetas: 15 → 92 cm, 3 frentes de 25,4 cm (faixa de MDF de 11 cm + vidro até 23 cm, montantes de 5 cm nas laterais)','Tampo freijó: 92 → 95 cm','Forno: 96,5 → 132,5 cm, 11 cm de cada lado no tampo','Freezer: 0 → 85 cm; tampa aberta até ~1,30 m','Painel freijó: 15 → 150 cm atrás do freezer; 95 → 150 cm sobre a fruteira','Aéreo: 150 → 215 cm; do aéreo ao teto: 58 cm','Torre: 15 → 215 cm; da torre ao teto: 58 cm'],
+    build(){
+      const xa=1.97; freezer();
+      drawerFruteira(XF,xa,SUSP,TOP-0.03,0.40); top(XF,xa,0.42,PM.freijo);
+      cab(xa,XR,SUSP,UP,0.30,PM.gray,{cols:2,pull:'v',shelves:[1.90],divide:false});
+      woodPanel(xa);
+      cab(XL,xa,1.50,UP,0.35,PM.gray,{cols:2,pullAt:'bottom',shelves:[1.825]});
+      oven(XF,xa);
+      outlet(OUT_FZ); outlet({x0:1.75,y0:1.37,label:'forno'});
+    },
+    dims(){
+      const xa=1.97, ox=(XF+xa)/2-OVEN.w/2, oy=TOP+0.015;
+      commonDims(xa,0.30);
+      DIMT=DG.height; chainY([0,SUSP,TOP,1.50],XF+0.03,0.44,-0.21);
+      DIMT=DG.oven;
+      chainX([XF,ox,ox+OVEN.w,xa],oy+OVEN.h+0.05,0.44,0.06);
+      chainY([oy,oy+OVEN.h,1.50],xa-0.04,0.44,0.13,[true,true]);
+      outletDims([OUT_FZ,{x0:1.75,y0:1.37,label:'forno'}]);
+      DIMT=DG.depth; dim([XR-0.25,0.03,0.30],[XR-0.25,0.03,CORR],'passagem '+cm(CORR-0.30),[1,0,0],[0.18,0.07,0]);
+    }
+  },
+
   // ---- fruteira + oven; the 69 cm next to the 96 cm door stays open wall ----
   semTorre: {
     name:'Fruteira + forno, sem torre',
@@ -613,7 +644,7 @@ const OPTIONS = {
 };
 
 function clearGroup(g){ while(g.children.length){ const o=g.children.pop(); o.traverse(c=>{ if(c.geometry&&c.geometry!==fruitGeo) c.geometry.dispose(); if(c.material&&c.material.map&&c.material.map.image&&c.material.map.image.tagName==='CANVAS'&&c.isSprite) c.material.map.dispose(); }); } }
-let currentProj='semTorre', fontsOk=false;
+let currentProj='comTorre', fontsOk=false;
 // door widths/heights (front) and clear inside sizes (only with doors hidden), for every cabinet
 function cabDims(){
   CABS.forEach(c=>{
